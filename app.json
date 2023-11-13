@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "ProjetoTAES",
-    "slug": "ProjetoTAES",
+    "slug": "projeto",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -21,10 +21,17 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "package": "com.kikoo_11.projeto"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f039b6e8-098a-41f0-aace-63e94ffb4d17"
+      }
+    },
+    "owner": "kikoo_11"
   }
 }
