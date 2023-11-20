@@ -1,86 +1,115 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View,Button,FlatList } from 'react-native';
+import React, { Component } from 'react';
+import { StyleSheet, View, ScrollView, Image, TouchableOpacity, Text } from 'react-native';
+import { Table, Row } from 'react-native-table-component';
 
+// Import your image assets
+import transactionsIcon from '../assets/transactionIcon.png';
+import contactListIcon from '../assets/contactListIcon.png';
+import piggyIcon from '../assets/piggyIcon.png';
+import settingsIcon from '../assets/settingsIcon.png';
 
 const fakeTransactions = [
   { id: '1', sender: 'John Doe', phoneNumber: '+351912345678', amount: 50, date: '2023-11-15' },
   { id: '2', sender: 'Alice Smith', phoneNumber: '+351923456789', amount: 30, date: '2023-11-14' },
   { id: '3', sender: 'Bob Johnson', phoneNumber: '+351934567890', amount: 20, date: '2023-11-13' },
 ];
-const DashboardScreen = ({ navigation }) => {
-return(
-  <View style={styles.container}>
-  <View style={styles.balanceContainer}>
-    <Text style={styles.balanceText}>Balance: $1000</Text>
-  </View>
 
-  <View style={styles.transactionsContainer}>
-    <Text style={styles.transactionsTitle}>Recent Transactions:</Text>
-    <FlatList
-      data={fakeTransactions}
-      keyExtractor={(item) => item.id}
-      renderItem={({ item }) => (
-        <View style={styles.transactionItem}>
-          <Text>{`Phone: ${item.phoneNumber}`}</Text>
-          <Text>{`Amount: $${item.amount}`}</Text>
-          <Text>{`Date: ${item.date}`}</Text>
+export default class ExampleThree extends Component {
+  constructor(props) {
+    super(props);
+    this.state = {
+      tableHead: ['Sender', 'Phone number', 'Amount'],
+      widthArr: [120, 160, 100],
+    };
+  }
+
+  render() {
+    const state = this.state;
+    const tableData = fakeTransactions.map((transaction) => [
+      transaction.sender,
+      transaction.phoneNumber,
+      `$${transaction.amount}`,
+    ]);
+
+    const { navigation } = this.props;
+
+    // Fake balance value
+    const balanceValue = 700;
+
+    return (
+      <View style={styles.container}>
+        {/* Balance */}
+        <View style={styles.balanceContainer}>
+          <Text style={styles.balanceLabel}>Balance:</Text>
+          <Text style={styles.balanceValue}>{`${balanceValue} €`}</Text>
         </View>
-      )}
-    />
-  </View>
 
-  <View style={styles.buttonsContainer}>
-    <View style={styles.button}>
-      <Button title="Piggy Bank" onPress={() => navigation.navigate('PiggyBank')} />
-    </View>
-    <View style={styles.button}>
-      <Button title="Transactions" onPress={() => navigation.navigate('Transactions')} />
-    </View>
-    <View style={styles.button}>
-      <Button title="Settings" onPress={() => navigation.navigate('Settings')} />
-    </View>
-  </View>
-</View>
-);
-};
+        {/* Settings Button */}
+        <TouchableOpacity style={styles.settingsButton} onPress={() => navigation.navigate('Settings')}>
+          <Image source={settingsIcon} style={[styles.icon, { width: 25, height: 25 }]} />
+        </TouchableOpacity>
 
+        {/* Label */}
+        <Text style={styles.label}>Transactions</Text>
+
+        {/* Table */}
+        <ScrollView horizontal={true}>
+          <View>
+            <Table borderStyle={{ borderWidth: 1, borderColor: '#444' }}>
+              <Row data={state.tableHead} widthArr={state.widthArr} style={styles.header} textStyle={styles.headerText} />
+            </Table>
+            <ScrollView style={styles.dataWrapper}>
+              <Table borderStyle={{ borderWidth: 1, borderColor: '#444' }}>
+                {tableData.map((rowData, index) => (
+                  <Row
+                    key={index}
+                    data={rowData}
+                    widthArr={state.widthArr}
+                    style={[styles.row, index % 2 && { backgroundColor: '#333' }]}
+                    textStyle={styles.text}
+                  />
+                ))}
+              </Table>
+            </ScrollView>
+          </View>
+        </ScrollView>
+
+        {/* Other Buttons */}
+        <View style={styles.buttonsContainer}>
+          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('PiggyBank')}>
+            <Image source={piggyIcon} style={styles.icon} />
+            <Text style={styles.buttonLabel}>Piggy Bank</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Transactions')}>
+            <Image source={transactionsIcon} style={styles.icon} />
+            <Text style={styles.buttonLabel}>Enviar Dinheiro</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Settings')}>
+            <Image source={contactListIcon} style={styles.icon} />
+            <Text style={styles.buttonLabel}>Lista Contactos</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    );
+  }
+}
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 20,
-  },
-  balanceContainer: {
-    alignItems: 'center',
-  },
-  balanceText: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 20,
-  },
-  transactionsContainer: {
-    flex: 2,
-    marginBottom: 20,
-  },
-  transactionsTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 10,
-  },
-  transactionItem: {
-    marginBottom: 15,
-    borderBottomWidth: 1,
-    paddingBottom: 5,
-  },
-  buttonsContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-  },
-  button: {
-    width: '30%',
-  },
+  container: { flex: 1, padding: 16, paddingTop: 30, backgroundColor: '#222', alignItems: 'center' },
+  label: { fontSize: 20, fontWeight: 'bold', color: '#fff', marginBottom: 10 },
+  header: { height: 50, backgroundColor: '#333' },
+  headerText: { textAlign: 'center', fontWeight: 'bold', color: '#fff' },
+  text: { textAlign: 'center', fontWeight: '100', color: '#fff' },
+  dataWrapper: { marginTop: -1 },
+  row: { height: 40, backgroundColor: '#444' },
+  buttonsContainer: { marginTop: 20, flexDirection: 'row', justifyContent: 'space-between' },
+  button: { width: '30%', marginBottom: 10, alignItems: 'center' },
+  icon: { width: 50, height: 50, marginBottom: 5 },
+  buttonLabel: { color: '#fff', textAlign: 'center', numberOfLines: 1 },
+  balanceContainer: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'left', marginBottom: 50 },
+  balanceLabel: { fontSize: 20, fontWeight: 'bold', color: '#fff', marginRight: 5 },
+  balanceValue: { fontSize: 20, color: '#fff' },
+  settingsButton: { position: 'absolute', top: 30, left: 30, alignItems: 'center' },
 });
-export default DashboardScreen;
