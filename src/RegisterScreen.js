@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { addDoc, collection } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
 import { StyleSheet, Text, View, TextInput, Button, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
 
@@ -18,7 +20,7 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   const validatePassword = () => {
-    return password.length <= 20;
+    return password.length >= 5 && password.length <= 20;
   };
 
   const validatePin = () => {
@@ -48,20 +50,11 @@ const RegisterScreen = ({ navigation }) => {
     setShowPin(!showPin);
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     let isValid = true;
 
     if (!validatePhoneNumber()) {
       setPhoneNumberError(true);
-      isValid = false;
-    }
-
-    // Check if the password is empty
-    if (password.trim() === '') {
-      setPasswordError(true);
-      isValid = false;
-    } else if (!validatePassword()) {
-      setPasswordError(true);
       isValid = false;
     }
 
@@ -76,13 +69,26 @@ const RegisterScreen = ({ navigation }) => {
     }
 
     if (isValid) {
-      // Implement your registration logic here
-      console.log('Registering...');
+      try {
+        const tableRef = collection(firestore, 'UserData');
 
-      // Redirect to DashboardScreen after successful registration
-      navigation.navigate('DashboardScreen');
+        await addDoc(tableRef, {
+          phoneNumber,
+          password,
+          pin,
+          Amount: null,
+          Nome: null,
+        });
+
+        console.log('Document successfully added!');
+        navigation.navigate('DashboardScreen'); // Redirecionar após o registro bem-sucedido
+      } catch (error) {
+        console.error('Error adding document: ', error);
+      }
     }
   };
+
+
 
   const handleCancel = () => {
     console.log('Registration canceled');
