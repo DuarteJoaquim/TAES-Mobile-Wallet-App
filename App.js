@@ -4,6 +4,12 @@ import { createStackNavigator } from '@react-navigation/stack';
 import DashboardScreen from './src/DashboardScreen';
 import WelcomeScreen from './src/WelcomeScreen';
 import RegisterScreen from './src/RegisterScreen';
+import SendMoneyScreen from './src/SendMoneyScreen';
+import InsertPinScreen from './src/InsertPinScreen';
+import PiggyBankScreen from './src/PiggyBankScreen';
+import RemoveFundsScreen from './src/RemoveFundsScreen';
+import AddFundsScreen from './src/AddFundsScreen';
+import LoginScreen from './src/LoginScreen';
 
 const Stack = createStackNavigator();
 
@@ -26,6 +32,32 @@ export default function App() {
           component={DashboardScreen}
           options={{ headerShown: false }} // Hide the header for DashboardScreen
         />
+         <Stack.Screen
+          name="SendMoneyScreen"
+          component={SendMoneyScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+        />
+         <Stack.Screen
+          name="InsertPinScreen"
+          component={InsertPinScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+        />
+         <Stack.Screen
+          name="PiggyBankScreen"
+          component={PiggyBankScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+        />
+         <Stack.Screen
+          name="AddFundsScreen"
+          component={AddFundsScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+        />
+         <Stack.Screen
+          name="LoginScreen"
+          component={LoginScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+        />
+       
       </Stack.Navigator>
     </NavigationContainer>
   );
