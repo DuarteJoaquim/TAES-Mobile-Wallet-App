@@ -14,6 +14,8 @@ const AddFundsScreen = () => {
 
   const handleCancel = () => {
     // Implement your logic for canceling the funds addition
+    // Implement your logic for canceling the funds addition
+    // Implement your logic for canceling the funds addition
     console.log('Canceling funds addition');
   };
 
