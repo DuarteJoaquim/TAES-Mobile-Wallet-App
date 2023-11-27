@@ -1,6 +1,9 @@
 import React, { Component } from 'react';
 import { StyleSheet, View, ScrollView, Image, TouchableOpacity, Text } from 'react-native';
 import { Table, Row } from 'react-native-table-component';
+import { getDoc, doc } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
+
 
 // Import your image assets
 import transactionsIcon from '../assets/transactionIcon.png';
@@ -20,7 +23,22 @@ export default class ExampleThree extends Component {
     this.state = {
       tableHead: ['Sender', 'Phone number', 'Amount'],
       widthArr: [120, 160, 100],
+      balanceValue: null,
     };
+  }
+
+  async componentDidMount() {
+    try {
+      const userDocRef = doc(firestore, 'UserData', 'IYsv6dnPHlDw2mHtkXiC'); // Substitua 'id_do_usuário' pelo ID do usuário atual
+
+      const docSnap = await getDoc(userDocRef);
+      if (docSnap.exists()) {
+        const userData = docSnap.data();
+        this.setState({ balanceValue: userData.Amount || 0 }); // Atualiza o estado com o valor do Amount (se existir)
+      }
+    } catch (error) {
+      console.error('Error getting document:', error);
+    }
   }
 
   render() {
@@ -34,14 +52,15 @@ export default class ExampleThree extends Component {
     const { navigation } = this.props;
 
     // Fake balance value
-    const balanceValue = 700;
+    const { balanceValue } = this.state;
 
     return (
       <View style={styles.container}>
+        
         {/* Balance */}
         <View style={styles.balanceContainer}>
           <Text style={styles.balanceLabel}>Balance:</Text>
-          <Text style={styles.balanceValue}>{`${balanceValue} €`}</Text>
+          <Text style={styles.balanceValue}>{`${balanceValue || 0} €`}</Text>
         </View>
 
         {/* Settings Button */}

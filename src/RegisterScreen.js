@@ -76,7 +76,7 @@ const RegisterScreen = ({ navigation }) => {
           phoneNumber,
           password,
           pin,
-          Amount: null,
+          Amount: 500,
           Nome: null,
         });
 
