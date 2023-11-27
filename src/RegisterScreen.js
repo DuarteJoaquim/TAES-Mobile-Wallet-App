@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { addDoc, collection } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
 import { StyleSheet, Text, View, TextInput, Button, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const RegisterScreen = ({ navigation }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -18,7 +21,7 @@ const RegisterScreen = ({ navigation }) => {
   };
 
   const validatePassword = () => {
-    return password.length <= 20;
+    return password.length >= 5 && password.length <= 20;
   };
 
   const validatePin = () => {
@@ -48,20 +51,11 @@ const RegisterScreen = ({ navigation }) => {
     setShowPin(!showPin);
   };
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
     let isValid = true;
 
     if (!validatePhoneNumber()) {
       setPhoneNumberError(true);
-      isValid = false;
-    }
-
-    // Check if the password is empty
-    if (password.trim() === '') {
-      setPasswordError(true);
-      isValid = false;
-    } else if (!validatePassword()) {
-      setPasswordError(true);
       isValid = false;
     }
 
@@ -76,13 +70,29 @@ const RegisterScreen = ({ navigation }) => {
     }
 
     if (isValid) {
-      // Implement your registration logic here
-      console.log('Registering...');
+      try {
+        const tableRef = collection(firestore, 'UserData');
+        const docRef = await addDoc(tableRef, {
+          phoneNumber,
+          password,
+          pin,
+          Amount: 0,
+          Nome: null,
+        });
 
-      // Redirect to DashboardScreen after successful registration
-      navigation.navigate('DashboardScreen');
+        console.log('Document successfully added!');
+
+        await AsyncStorage.setItem('phoneNumber', phoneNumber);
+        await AsyncStorage.setItem('subcollectionId', docRef.id);
+
+        navigation.navigate('DashboardScreen'); // Redirecionar após o registro bem-sucedido
+      } catch (error) {
+        console.error('Error adding document: ', error);
+      }
     }
   };
+
+
 
   const handleCancel = () => {
     console.log('Registration canceled');
