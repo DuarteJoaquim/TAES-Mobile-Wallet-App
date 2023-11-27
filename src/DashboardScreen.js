@@ -58,9 +58,10 @@ export default class ExampleThree extends Component {
   async componentDidMount() {
     try {
       // Recupere o phoneNumber do AsyncStorage
-      //const phoneNumber = await AsyncStorage.getItem('phoneNumber');
+      const phoneNumber = await AsyncStorage.getItem('phoneNumber');
       const subcollectionId = await AsyncStorage.getItem('subcollectionId');
-      console.log('subcollectionId:', subcollectionId); 
+      console.log('phoneNumber:', phoneNumber); 
+      console.log('subcollectionId:', subcollectionId);
       if (subcollectionId) {
         const subcollectionRef = doc(firestore, 'UserData', subcollectionId);
         const subcollectionDoc = await getDoc(subcollectionRef);
