@@ -174,7 +174,8 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     marginBottom: 10,
     paddingLeft: 10,
-    backgroundColor: '#fff',
+    backgroundColor: '#444',
+    color: '#fff',
   },
   passwordInputContainer: {
     flexDirection: 'row',
@@ -184,14 +185,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 5,
     marginBottom: 10,
-    backgroundColor: '#fff',
+    backgroundColor: '#444',
+    color: '#fff',
     position: 'relative',
   },
   passwordInput: {
     flex: 1,
     height: 40,
     paddingLeft: 10,
-    backgroundColor: '#fff',
+    backgroundColor: '#444',
+    color: '#fff',
   },
   passwordVisibilityIcon: {
     position: 'absolute',

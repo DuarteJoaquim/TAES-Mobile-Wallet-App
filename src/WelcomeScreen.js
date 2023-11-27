@@ -2,13 +2,15 @@ import * as React from 'react';
 import { Text, View, StyleSheet, Button } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/native-stack';
-import RegisterScreen from './RegisterScreen.js';
+
 
 const WelcomeScreen = ({ navigation }) => {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>Bem Vindo</Text>
-
+      <View style={styles.button}>
+        <Button title="Login" onPress={() => navigation.navigate('LoginScreen')} color="#2196F3" />
+      </View>
       <View style={styles.button}>
         <Button title="Criar V-Card" onPress={() => navigation.navigate('RegisterScreen')} color="#2196F3" />
       </View>

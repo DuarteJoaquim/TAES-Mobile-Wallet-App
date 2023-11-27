@@ -12,6 +12,7 @@ import contactListIcon from '../assets/contactListIcon.png';
 import piggyIcon from '../assets/piggyIcon.png';
 import settingsIcon from '../assets/settingsIcon.png';
 
+
 const fakeTransactions = [
   { id: '1', sender: 'John Doe', phoneNumber: '+351912345678', amount: 50, date: '2023-11-15' },
   { id: '2', sender: 'Alice Smith', phoneNumber: '+351923456789', amount: 30, date: '2023-11-14' },
@@ -132,17 +133,17 @@ export default class ExampleThree extends Component {
 
         {/* Other Buttons */}
         <View style={styles.buttonsContainer}>
-          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('PiggyBank')}>
+          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('PiggyBankScreen')}>
             <Image source={piggyIcon} style={styles.icon} />
             <Text style={styles.buttonLabel}>Piggy Bank</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Transactions')}>
+          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('SendMoneyScreen')}>
             <Image source={transactionsIcon} style={styles.icon} />
             <Text style={styles.buttonLabel}>Enviar Dinheiro</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Settings')}>
+          <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('SettingsScreen')}>
             <Image source={contactListIcon} style={styles.icon} />
             <Text style={styles.buttonLabel}>Lista Contactos</Text>
           </TouchableOpacity>
