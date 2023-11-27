@@ -3,6 +3,7 @@ import { StyleSheet, View, ScrollView, Image, TouchableOpacity, Text } from 'rea
 import { Table, Row } from 'react-native-table-component';
 import { getDoc, doc } from 'firebase/firestore';
 import firestore from './firebase_setup/firebase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
 // Import your image assets
@@ -27,14 +28,49 @@ export default class ExampleThree extends Component {
     };
   }
 
+
+/*  async componentDidMount() {
+    try {
+      // Recupere o phoneNumber do AsyncStorage
+      const phoneNumber = await AsyncStorage.getItem('phoneNumber');
+      console.log('Phone Number:', phoneNumber); // Verifique se o phoneNumber está correto
+
+      if (phoneNumber) {
+        const userCollectionRef = collection(firestore, 'UserData');
+        const userQuery = query(userCollectionRef, where('phoneNumber', '==', phoneNumber));
+  
+        console.log('Query:', userQuery); // Verifique se a query está correta
+
+
+        const querySnapshot = await getDocs(userQuery);
+        querySnapshot.forEach((doc) => {
+          const userData = doc.data();
+          console.log('UserData:', userData); // Verifique se os dados estão corretos
+          this.setState({ balanceValue: userData.Amount || 0 });
+        });
+      }
+    } catch (error) {
+      console.error('Error getting documents:', error);
+    }
+  }
+*/
+
   async componentDidMount() {
     try {
-      const userDocRef = doc(firestore, 'UserData', 'IYsv6dnPHlDw2mHtkXiC'); // Substitua 'id_do_usuário' pelo ID do usuário atual
+      // Recupere o phoneNumber do AsyncStorage
+      //const phoneNumber = await AsyncStorage.getItem('phoneNumber');
+      const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+      console.log('subcollectionId:', subcollectionId); 
+      if (subcollectionId) {
+        const subcollectionRef = doc(firestore, 'UserData', subcollectionId);
+        const subcollectionDoc = await getDoc(subcollectionRef);
 
-      const docSnap = await getDoc(userDocRef);
-      if (docSnap.exists()) {
-        const userData = docSnap.data();
-        this.setState({ balanceValue: userData.Amount || 0 }); // Atualiza o estado com o valor do Amount (se existir)
+        if (subcollectionDoc.exists()) {
+          const subcollectionData = subcollectionDoc.data();
+          this.setState({ balanceValue: subcollectionData.Amount || 0 });
+        }
+
+     // const userDocRef = doc(firestore, 'UserData', 'IYsv6dnPHlDw2mHtkXiC');
       }
     } catch (error) {
       console.error('Error getting document:', error);

@@ -3,6 +3,7 @@ import { addDoc, collection } from 'firebase/firestore';
 import firestore from './firebase_setup/firebase';
 import { StyleSheet, Text, View, TextInput, Button, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const RegisterScreen = ({ navigation }) => {
   const [phoneNumber, setPhoneNumber] = useState('');
@@ -71,8 +72,7 @@ const RegisterScreen = ({ navigation }) => {
     if (isValid) {
       try {
         const tableRef = collection(firestore, 'UserData');
-
-        await addDoc(tableRef, {
+        const docRef = await addDoc(tableRef, {
           phoneNumber,
           password,
           pin,
@@ -81,6 +81,10 @@ const RegisterScreen = ({ navigation }) => {
         });
 
         console.log('Document successfully added!');
+
+        await AsyncStorage.setItem('phoneNumber', phoneNumber);
+        await AsyncStorage.setItem('subcollectionId', docRef.id);
+
         navigation.navigate('DashboardScreen'); // Redirecionar após o registro bem-sucedido
       } catch (error) {
         console.error('Error adding document: ', error);
