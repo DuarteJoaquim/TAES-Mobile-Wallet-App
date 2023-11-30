@@ -4,7 +4,7 @@ import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'reac
 import checkIcon from '../assets/checkIcon.png';
 import cancelIcon from '../assets/cancelIcon.png';
 
-const AddFundsScreen = () => {
+const AddFundsScreen = ({ navigation }) => {
   const [amount, setAmount] = useState('');
 
   const handleConfirm = () => {
@@ -14,7 +14,7 @@ const AddFundsScreen = () => {
 
   const handleCancel = () => {
     // Implement your logic for canceling the funds addition
-    console.log('Canceling funds addition');
+    navigation.navigate('PiggyBankScreen');
   };
 
   return (
@@ -46,13 +46,13 @@ const AddFundsScreen = () => {
       />
 
       <View style={styles.buttonsContainer}>
-        <TouchableOpacity style={styles.confirmButton} onPress={handleConfirm}>
-          <Image source={checkIcon} style={styles.buttonIcon} />
+        <TouchableOpacity style={styles.button} onPress={handleConfirm}>
+          <Image source={checkIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Confirmar</Text>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
-          <Image source={cancelIcon} style={styles.buttonIcon} />
+        <TouchableOpacity style={styles.button} onPress={handleCancel}>
+          <Image source={cancelIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Cancelar</Text>
         </TouchableOpacity>
       </View>
@@ -63,7 +63,8 @@ const AddFundsScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'top',
+    paddingTop: 100,
     alignItems: 'center',
     backgroundColor: '#222',
   },
@@ -77,16 +78,16 @@ const styles = StyleSheet.create({
   },
   label: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 20,
   },
   value: {
     color: '#fff',
-    fontSize: 20,
+    fontSize: 30,
     fontWeight: 'bold',
   },
   amountLabel: {
     color: '#fff',
-    fontSize: 20,
+    fontSize: 24,
     marginBottom: 10,
   },
   amountInput: {
@@ -102,6 +103,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: '80%',
+
   },
   confirmButton: {
     backgroundColor: '#34c759',
@@ -130,6 +132,8 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     textAlign: 'center',
   },
+  button: { width: '45%', marginBottom: 10, alignItems: 'center' },
+  icon: { width: 50, height: 50, marginBottom: 5 },
 });
 
 export default AddFundsScreen;

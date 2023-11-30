@@ -20,24 +20,8 @@ const SendMoneyScreen = ({ navigation }) => {
     navigation.navigate('DashboardScreen');
   };
 
-  const formatMoney = (text) => {
-    // Format money input to "00,00€"
-    const formattedText = text.replace(/[^\d,]/g, '');
-    const [integerPart, decimalPart] = formattedText.split(',');
 
-    if (integerPart && decimalPart) {
-      const formattedAmount = `${integerPart},${decimalPart.slice(0, 2)}`;
-      setAmount(`${formattedAmount}€`);
-    } else if (integerPart) {
-      setAmount(`${integerPart}€`);
-    } else {
-      setAmount('');
-    }
-  };
-
-  const handleAmountChange = (text) => {
-    formatMoney(text);
-  };
+  
 
   const handleSubmit = () => {
     let isValid = true;
@@ -75,12 +59,8 @@ const SendMoneyScreen = ({ navigation }) => {
         />
         {phoneNumberError && <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>}
 
-        <TextInput
-          style={styles.input}
-          placeholder="Valor"
-          value={amount}
-          onChangeText={handleAmountChange}
-        />
+        <TextInput style={styles.input} value={"5"} decimalScale={2} fixedDecimalScale suffix={'€'} />;
+
 
         <TextInput
           style={[styles.input, styles.descriptionInput]}
