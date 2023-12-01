@@ -56,28 +56,55 @@ export default class ExampleThree extends Component {
   }
 */
 
-  async componentDidMount() {
-    try {
-      // Recupere o phoneNumber do AsyncStorage
-      const phoneNumber = await AsyncStorage.getItem('phoneNumber');
-      const subcollectionId = await AsyncStorage.getItem('subcollectionId');
-      console.log('phoneNumber:', phoneNumber); 
-      console.log('subcollectionId:', subcollectionId);
-      if (subcollectionId) {
-        const subcollectionRef = doc(firestore, 'UserData', subcollectionId);
-        const subcollectionDoc = await getDoc(subcollectionRef);
+async componentDidMount() {
+  try {
+    const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+    const phoneNumber = await AsyncStorage.getItem('phoneNumber');
+    console.log('subcollectionId:', subcollectionId);
+    console.log('phoneNumber:', phoneNumber);
 
-        if (subcollectionDoc.exists()) {
-          const subcollectionData = subcollectionDoc.data();
-          this.setState({ balanceValue: subcollectionData.Amount || 0 });
-        }
+    if (subcollectionId) {
+      // Retrieve the user document using the subcollectionId
+      const userDocRef = doc(firestore, 'UserData', subcollectionId);
+      const userDoc = await getDoc(userDocRef);
 
-     // const userDocRef = doc(firestore, 'UserData', 'IYsv6dnPHlDw2mHtkXiC');
+      if (userDoc.exists()) {
+        // Get the user's balance from the document
+        const userData = userDoc.data();
+        const balanceValue = userData.Amount || 0;
+
+        // Update the state with the retrieved balance
+        this.setState({ balanceValue: balanceValue });
       }
-    } catch (error) {
-      console.error('Error getting document:', error);
+    } else if (phoneNumber) {
+      // Retrieve the user document using the phoneNumber
+      const userCollectionRef = collection(firestore, 'UserData');
+      const userQuery = query(userCollectionRef, where('phoneNumber', '==', phoneNumber));
+      const querySnapshot = await getDocs(userQuery);
+
+      if (!querySnapshot.empty) {
+        const docSnapshot = querySnapshot.docs[0];
+        const userDocRef = doc(firestore, 'UserData', docSnapshot.id);
+        const userDoc = await getDoc(userDocRef);
+
+        if (userDoc.exists()) {
+          // Get the user's balance from the document
+          const userData = userDoc.data();
+          const balanceValue = userData.Amount || 0;
+
+          // Update the state with the retrieved balance
+          this.setState({ balanceValue: balanceValue });
+        }
+      }
+    } else {
+      console.log('No user information found.');
     }
+  } catch (error) {
+    console.error('Error getting document:', error);
   }
+}
+
+
 
   render() {
     const state = this.state;
