@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { addDoc, collection } from 'firebase/firestore';
+import { addDoc, collection, getDocs } from 'firebase/firestore';
 import firestore from './firebase_setup/firebase';
 import { StyleSheet, Text, View, TextInput, Button, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/FontAwesome';
@@ -14,6 +14,7 @@ const RegisterScreen = ({ navigation }) => {
   const [phoneNumberError, setPhoneNumberError] = useState(false);
   const [passwordError, setPasswordError] = useState(false);
   const [pinError, setPinError] = useState(false);
+  const [phoneNumberExists,setPhoneNumberExists] = useState(false);
 
 
   const validatePhoneNumber = () => {
@@ -69,6 +70,18 @@ const RegisterScreen = ({ navigation }) => {
       isValid = false;
     }
 
+    const usersRef = collection(firestore,'UserData');
+    const querySnapshot = await getDocs(usersRef);
+
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.phoneNumber === phoneNumber) {
+          setPhoneNumberExists(true);
+          isValid = false;
+        }
+      });
+
     if (isValid) {
       try {
         const tableRef = collection(firestore, 'UserData');
@@ -112,6 +125,7 @@ const RegisterScreen = ({ navigation }) => {
         maxLength={9}
       />
       {phoneNumberError && <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>}
+      {phoneNumberExists && <Text style={styles.errorLabel}>Numero de telemovel já existente</Text>}
 
       <View style={styles.passwordInputContainer}>
         <TextInput
