@@ -90,7 +90,7 @@ const RegisterScreen = ({ navigation }) => {
           password,
           pin,
           Amount: 0,
-          Nome: null,
+          PiggyBank: 0,
         });
 
         console.log('Document successfully added!');
