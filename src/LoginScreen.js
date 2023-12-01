@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
-import { addDoc, collection, getDocs } from 'firebase/firestore';
+import { addDoc, collection, getDocs, doc, getDoc, query, where } from 'firebase/firestore';
+
 import firestore from './firebase_setup/firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -38,65 +39,66 @@ const LoginScreen = ({ navigation }) => {
         setPasswordError(text.length < 5 || text.length === 0);
     };
     const handleLogin = async () => {
-        let isValid = true;
-        let phoneNumberExists = false;
-        let passwordCorrect = false;
-
-        const usersRef = collection(firestore, 'UserData');
-        const querySnapshot = await getDocs(usersRef);
-
-
-        querySnapshot.forEach((doc) => {
+        try {
+          let isValid = true;
+          let phoneNumberExists = false;
+          let passwordCorrect = false;
+      
+          const usersRef = collection(firestore, 'UserData');
+          const querySnapshot = await getDocs(usersRef);
+      
+          querySnapshot.forEach((doc) => {
             const data = doc.data();
             if (data.phoneNumber === phoneNumber) {
-                phoneNumberExists = true;
+              phoneNumberExists = true;
+              // Check the password only if the phone number exists
+              if (data.password === password) {
+                passwordCorrect = true;
+              }
             }
-
-        });
-
-        if (phoneNumberExists == false) {
+          });
+      
+          if (!phoneNumberExists) {
             setphoneExistError(true);
             isValid = false;
-        }
-        querySnapshot.forEach((doc) => {
-            const data = doc.data();
-            if (data.phoneNumber === phoneNumber && data.password === password) {
-                passwordCorrect = true;
-            }
-
-        });
-        if (passwordCorrect == false) {
+          }
+      
+          if (!passwordCorrect) {
             setLoginError(true);
             isValid = false;
-        }
-
-
-        if (!validatePhoneNumber()) {
+          }
+      
+          if (!validatePhoneNumber()) {
             setPhoneNumberError(true);
             isValid = false;
-        }
-
-        // Check if the password is empty
-        if (password.trim() === '') {
+          }
+      
+          if (password.trim() === '' || !validatePassword()) {
             setPasswordError(true);
             isValid = false;
-        } else if (!validatePassword()) {
-            setPasswordError(true);
-            isValid = false;
+          }
+      
+          if (isValid) {
+            // Redirect to DashboardScreen after successful login
+      
+            const userQuery = query(usersRef, where('phoneNumber', '==', phoneNumber));
+            const userQuerySnapshot = await getDocs(userQuery);
+      
+            if (!userQuerySnapshot.empty) {
+              const userDoc = userQuerySnapshot.docs[0];
+              
+              // Store phone number and subcollectionId in AsyncStorage
+              await AsyncStorage.setItem('phoneNumber', phoneNumber);
+              await AsyncStorage.setItem('subcollectionId', userDoc.id);
+      
+              navigation.navigate('DashboardScreen');
+            }
+          }
+        } catch (error) {
+          console.error('Error during login:', error);
         }
-
-        if (!validatePassword()) {
-            setPasswordError(true);
-            isValid = false;
-        }
-        if (isValid) {
-            // Implement your registration logic here
-            console.log('Registering...');
-
-            // Redirect to DashboardScreen after successful registration
-            navigation.navigate('DashboardScreen');
-        }
-    };
+      };
+      
 
     return (
         <View style={styles.container}>
