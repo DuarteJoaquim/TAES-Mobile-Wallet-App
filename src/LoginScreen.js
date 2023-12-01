@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
+import { addDoc, collection, getDocs } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import loginIcon from '../assets/loginIcon.png';
 import cancelIcon from '../assets/cancelIcon.png';
@@ -10,6 +13,8 @@ const LoginScreen = ({ navigation }) => {
     const [showPassword, setShowPassword] = useState(false);
     const [phoneNumberError, setPhoneNumberError] = useState(false);
     const [passwordError, setPasswordError] = useState(false);
+    const [loginError, setLoginError] = useState(false);
+    const [phoneExistError, setphoneExistError] = useState(false);
 
 
     const handleCancel = () => {
@@ -32,8 +37,39 @@ const LoginScreen = ({ navigation }) => {
         setPassword(text.slice(0, 20));
         setPasswordError(text.length < 5 || text.length === 0);
     };
-    const handleLogin = () => {
+    const handleLogin = async () => {
         let isValid = true;
+        let phoneNumberExists = false;
+        let passwordCorrect = false;
+
+        const usersRef = collection(firestore, 'UserData');
+        const querySnapshot = await getDocs(usersRef);
+
+
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            if (data.phoneNumber === phoneNumber) {
+                phoneNumberExists = true;
+            }
+
+        });
+
+        if (phoneNumberExists == false) {
+            setphoneExistError(true);
+            isValid = false;
+        }
+        querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            if (data.phoneNumber === phoneNumber && data.password === password) {
+                passwordCorrect = true;
+            }
+
+        });
+        if (passwordCorrect == false) {
+            setLoginError(true);
+            isValid = false;
+        }
+
 
         if (!validatePhoneNumber()) {
             setPhoneNumberError(true);
@@ -76,6 +112,8 @@ const LoginScreen = ({ navigation }) => {
                     maxLength={9}
                 />
                 {phoneNumberError && <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>}
+                {phoneExistError && <Text style={styles.errorLabel}>Telemóvel não existe</Text>}
+
 
                 <TextInput
                     style={styles.input}
@@ -86,6 +124,7 @@ const LoginScreen = ({ navigation }) => {
                     minLength={5}
                 />
                 {passwordError && <Text style={styles.errorLabel}>Palavra-passe deve ter no mínimo 5 caracteres</Text>}
+                {loginError && <Text style={styles.errorLabel}>Palavra-Passe incorreta</Text>}
             </View>
 
             <View style={styles.buttonsContainer}>
