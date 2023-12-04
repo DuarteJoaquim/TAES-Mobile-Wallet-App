@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
-import { collection, doc, updateDoc } from 'firebase/firestore';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
 import firestore from './firebase_setup/firebase';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -13,12 +13,16 @@ const AddFundsScreen = ({ navigation }) => {
 
   const handleConfirm = async () => {
     try {
-      const userCollectionRef = collection(firestore, 'UserData'); // Sua coleção no Firestore
+      const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+    const phoneNumber = await AsyncStorage.getItem('phoneNumber');
+    console.log('subcollectionId:', subcollectionId);
+    console.log('phoneNumber:', phoneNumber);
 
-      // Aqui, substitua 'userID' pelo ID do usuário logado, se estiver usando autenticação, ou pelo ID do documento correspondente ao usuário
-      const userDocRef = doc(userCollectionRef, 'userID'); // 'userID' deve ser substituído pelo ID do usuário
+    if (subcollectionId) {
+      // Retrieve the user document using the subcollectionId
+      const userDocRef = doc(firestore, 'UserData', subcollectionId);
+      const userDocSnapshot = await getDoc(userDocRef);
 
-      const userDocSnapshot = await userDocRef.get();
       if (userDocSnapshot.exists()) {
         const userData = userDocSnapshot.data();
         const currentAmount = userData.Amount || 0;
@@ -33,15 +37,18 @@ const AddFundsScreen = ({ navigation }) => {
           console.log(`Fundos Adicionados: ${amount}`);
           navigation.navigate('PiggyBankScreen');
         } else {
-          console.log('Insufficient funds!');
-          // Trate o caso de fundos insuficientes
+          console.log('Valor adicionado excede o saldo disponível.');
         }
+      } else {
+        console.log('Documento do usuário não encontrado.');
       }
-    } catch (error) {
-      console.error('Error transferring funds:', error);
-      // Trate o erro aqui
+    } else {
+      console.log('subcollectionId não encontrado no AsyncStorage.');
     }
-  };
+  } catch (error) {
+    console.error('Erro ao confirmar a adição de fundos:', error);
+  }
+};
 
 
   const handleCancel = () => {
@@ -71,6 +78,7 @@ const AddFundsScreen = ({ navigation }) => {
         value={amount}
         onChangeText={(text) => setAmount(text)}
       />
+      
 
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.button} onPress={handleConfirm}>
