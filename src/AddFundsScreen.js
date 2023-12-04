@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
+import { collection, doc, updateDoc } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 
 import checkIcon from '../assets/checkIcon.png';
 import cancelIcon from '../assets/cancelIcon.png';
@@ -7,10 +11,38 @@ import cancelIcon from '../assets/cancelIcon.png';
 const AddFundsScreen = ({ navigation }) => {
   const [amount, setAmount] = useState('');
 
-  const handleConfirm = () => {
-    // Implement your logic for confirming the funds addition
-    console.log(`Confirming funds addition: ${amount}`);
+  const handleConfirm = async () => {
+    try {
+      const userCollectionRef = collection(firestore, 'UserData'); // Sua coleção no Firestore
+
+      // Aqui, substitua 'userID' pelo ID do usuário logado, se estiver usando autenticação, ou pelo ID do documento correspondente ao usuário
+      const userDocRef = doc(userCollectionRef, 'userID'); // 'userID' deve ser substituído pelo ID do usuário
+
+      const userDocSnapshot = await userDocRef.get();
+      if (userDocSnapshot.exists()) {
+        const userData = userDocSnapshot.data();
+        const currentAmount = userData.Amount || 0;
+        const currentPiggyBank = userData.PiggyBank || 0;
+
+        if (Number(amount) <= currentAmount) {
+          const newAmount = currentAmount - Number(amount);
+          const newPiggyBank = currentPiggyBank + Number(amount);
+
+          await updateDoc(userDocRef, { Amount: newAmount, PiggyBank: newPiggyBank });
+
+          console.log(`Fundos Adicionados: ${amount}`);
+          navigation.navigate('PiggyBankScreen');
+        } else {
+          console.log('Insufficient funds!');
+          // Trate o caso de fundos insuficientes
+        }
+      }
+    } catch (error) {
+      console.error('Error transferring funds:', error);
+      // Trate o erro aqui
+    }
   };
+
 
   const handleCancel = () => {
     // Implement your logic for canceling the funds addition
@@ -22,11 +54,6 @@ const AddFundsScreen = ({ navigation }) => {
       <View style={styles.balanceContainer}>
         <View style={styles.balanceItem}>
           <Text style={styles.label}>Saldo Contabilístico</Text>
-          <Text style={styles.value}>10€</Text>
-        </View>
-
-        <View style={styles.balanceItem}>
-          <Text style={styles.label}>Saldo Autorizado</Text>
           <Text style={styles.value}>10€</Text>
         </View>
 
