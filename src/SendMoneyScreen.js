@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, Text, TouchableOpacity, Image, TextInput } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { collection, addDoc, query, getDocs, where } from 'firebase/firestore'; // Add these imports
+import firestore from './firebase_setup/firebase';
 
 // Import your image assets
 import sendMoneyIcon from '../assets/transactionIcon.png';
 import cancelIcon from '../assets/cancelIcon.png';
 
 const SendMoneyScreen = ({ navigation }) => {
-  const [phoneNumber, setPhoneNumber] = useState('');
+  const [receiverPhoneNumber, setReceiverPhoneNumber] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
+  const [receiverPhoneNumberError, setReceiverPhoneNumberError] = useState(false);
   const [phoneNumberError, setPhoneNumberError] = useState(false);
 
   const validatePhoneNumber = () => {
-    return phoneNumber.length === 9;
+    return receiverPhoneNumber.length === 9;
   };
 
   const handleCancel = () => {
@@ -20,28 +24,70 @@ const SendMoneyScreen = ({ navigation }) => {
     navigation.navigate('DashboardScreen');
   };
 
+  const handleAmountChange = (text) => {
+    // Allow only numeric values
+    setAmount(text.replace(/[^0-9]/g, ''));
+  };
 
-  
-
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     let isValid = true;
+    let phoneNumberExists = false;
 
     if (!validatePhoneNumber()) {
-      setPhoneNumberError(true);
+      setReceiverPhoneNumberError(true);
       isValid = false;
     }
-    if (isValid) {
-      // Implement your registration logic here
-      console.log('Registering...');
 
-      // Redirect to DashboardScreen after successful registration
-      navigation.navigate('InsertPinScreen');
+    const userCollectionRef = collection(firestore, 'UserData');
+
+    try {
+      const userQuery = query(userCollectionRef, where('phoneNumber', '==', receiverPhoneNumber));
+      const querySnapshot = await getDocs(userQuery);
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.phoneNumber === receiverPhoneNumber) {
+          phoneNumberExists = true;
+        }
+      });
+
+      if (!phoneNumberExists) {
+        setPhoneNumberError(true);
+        isValid = false;
+      }
+
+      const senderPhoneNumber = await AsyncStorage.getItem('phoneNumber');
+
+      if (isValid) {
+        try {
+          const tableRef = collection(firestore, 'Transactions');
+          const docRef = await addDoc(tableRef, {
+            receiverPhoneNumber,
+            amount: amount,
+            senderPhoneNumber,
+            date: new Date(),
+            description: description,
+          });
+
+          console.log('Document successfully added!');
+
+          await AsyncStorage.setItem('phoneNumber', receiverPhoneNumber);
+          await AsyncStorage.setItem('subcollectionId', docRef.id);
+
+          // Redirect to DashboardScreen after successful registration
+          navigation.navigate('InsertPinScreen');
+        } catch (error) {
+          console.error('Error adding document: ', error);
+        }
+      }
+    } catch (error) {
+      console.error('Error querying document:', error);
     }
   };
 
-  const handlePhoneNumberChange = (text) => {
-    setPhoneNumber(text.replace(/[^0-9]/g, ''));
-    setPhoneNumberError(false);
+  const handleReceiverPhoneNumberChange = (text) => {
+    setReceiverPhoneNumber(text.replace(/[^0-9]/g, ''));
+    setReceiverPhoneNumberError(false);
   };
 
   return (
@@ -53,14 +99,20 @@ const SendMoneyScreen = ({ navigation }) => {
           style={styles.input}
           placeholder="Nº Telemovel"
           keyboardType="numeric"
-          value={phoneNumber}
-          onChangeText={handlePhoneNumberChange}
+          value={receiverPhoneNumber}
+          onChangeText={handleReceiverPhoneNumberChange}
           maxLength={9}
         />
-        {phoneNumberError && <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>}
+        {receiverPhoneNumberError && <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>}
 
-        <TextInput style={styles.input} value={"5"} decimalScale={2} fixedDecimalScale suffix={'€'} />;
-
+        <TextInput
+          style={styles.input}
+          placeholder="Quantia"
+          keyboardType="numeric"  // Enforce numeric keyboard
+          value={amount}
+          onChangeText={handleAmountChange}
+          maxLength={9}
+        />
 
         <TextInput
           style={[styles.input, styles.descriptionInput]}
