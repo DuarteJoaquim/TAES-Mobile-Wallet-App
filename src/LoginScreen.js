@@ -89,6 +89,10 @@ const LoginScreen = ({ navigation }) => {
               
               // Store phone number and subcollectionId in AsyncStorage
               await AsyncStorage.setItem('phoneNumber', phoneNumber);
+              await AsyncStorage.setItem('pin', userDoc.data().pin);
+              console.log(userDoc.data().pin);
+              await AsyncStorage.setItem('password', userDoc.data().password);
+              await AsyncStorage.setItem('balance', userDoc.data().amount);
               await AsyncStorage.setItem('subcollectionId', userDoc.id);
       
               navigation.navigate('DashboardScreen');
