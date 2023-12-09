@@ -1,7 +1,16 @@
-import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import piggyIcon from '../assets/piggyIcon.png';
+
 
 const PiggyBankScreen = ({ navigation }) => {
+
+  const [userData, setUserData] = useState(null);
+  
   const navigateToAddFunds = () => {
     navigation.navigate('AddFundsScreen');
   };
@@ -10,10 +19,34 @@ const PiggyBankScreen = ({ navigation }) => {
     navigation.navigate('RemoveFundsScreen');
   };
 
+  useEffect(() => {
+    const getUserData = async () => {
+      try {
+        const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+        if (subcollectionId) {
+          const userDocRef = doc(firestore, 'UserData', subcollectionId);
+          const userDocSnapshot = await getDoc(userDocRef);
+
+          if (userDocSnapshot.exists()) {
+            const userData = userDocSnapshot.data();
+            setUserData(userData);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      }
+    };
+
+    getUserData();
+  }, []);
+
+
   return (
     <View style={styles.container}>
-      <Text style={styles.piggyBankValue}>0€</Text>
-
+      <View style={styles.piggyContainer}>
+      <Image source={piggyIcon} style={styles.piggyIcon} />
+      <Text style={styles.piggyBankValue}>{userData?.PiggyBank || 'Carregando...'}€</Text>
+    </View>
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.addButton} onPress={navigateToAddFunds}>
           <Text style={styles.buttonLabel}>Adicionar Fundos</Text>
@@ -38,12 +71,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#222',
   },
+
+
+  piggyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
   piggyBankValue: {
     fontSize: 36,
     fontWeight: 'bold',
     color: '#fff',
     marginBottom: 20,
   },
+  piggyIcon: {
+    width: 55,
+    height: 55, 
+    marginBottom: 15,
+  },
+
   buttonsContainer: {
     alignItems: 'center',
   },

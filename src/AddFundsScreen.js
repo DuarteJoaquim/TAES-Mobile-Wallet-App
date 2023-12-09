@@ -10,6 +10,29 @@ import cancelIcon from '../assets/cancelIcon.png';
 
 const AddFundsScreen = ({ navigation }) => {
   const [amount, setAmount] = useState('');
+  const [userData, setUserData] = useState(null);
+
+  useEffect(() => {
+    const getUserData = async () => {
+      try {
+        const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+        if (subcollectionId) {
+          const userDocRef = doc(firestore, 'UserData', subcollectionId);
+          const userDocSnapshot = await getDoc(userDocRef);
+
+          if (userDocSnapshot.exists()) {
+            const userData = userDocSnapshot.data();
+            setUserData(userData);
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      }
+    };
+
+    getUserData();
+  }, []);
+
 
   const handleConfirm = async () => {
     try {
@@ -61,12 +84,12 @@ const AddFundsScreen = ({ navigation }) => {
       <View style={styles.balanceContainer}>
         <View style={styles.balanceItem}>
           <Text style={styles.label}>Saldo Contabilístico</Text>
-          <Text style={styles.value}>10€</Text>
+          <Text style={styles.value}>{userData?.Amount || 'Carregando...'}€</Text>
         </View>
 
         <View style={styles.balanceItem}>
           <Text style={styles.label}>Piggy Bank</Text>
-          <Text style={styles.value}>20€</Text>
+          <Text style={styles.value}>{userData?.PiggyBank || 'Carregando...'}€</Text>
         </View>
       </View>
 
