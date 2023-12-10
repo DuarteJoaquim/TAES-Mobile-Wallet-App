@@ -51,7 +51,7 @@ const RemoveFundsScreen = ({ navigation }) => {
             await updateDoc(userDocRef, { Amount: newAmount, PiggyBank: newPiggyBank });
 
             console.log(`Fundos Removidos: ${amount}`);
-            navigation.navigate('PiggyBankScreen');
+            navigation.navigate('PiggyBankScreen', { updatedBalance: newAmount });
           } else {
             console.log('Valor removido excede o saldo disponível no Piggy Bank.');
           }

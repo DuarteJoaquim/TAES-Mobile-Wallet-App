@@ -19,7 +19,7 @@ const PiggyBankScreen = ({ navigation }) => {
     navigation.navigate('RemoveFundsScreen');
   };
 
-  useEffect(() => {
+
     const getUserData = async () => {
       try {
         const subcollectionId = await AsyncStorage.getItem('subcollectionId');
@@ -29,7 +29,18 @@ const PiggyBankScreen = ({ navigation }) => {
 
           if (userDocSnapshot.exists()) {
             const userData = userDocSnapshot.data();
-            setUserData(userData);
+            const updatedBalance = navigation.params?.updatedBalance;
+
+            if (updatedBalance !== undefined) {
+              const newAmount = updatedBalance; // Atualiza o Amount com o valor recebido
+              setUserData(prevData => ({ ...prevData, Amount: newAmount }));
+
+              // Atualiza o banco de dados com o novo valor do Amount
+              await updateDoc(userDocRef, { Amount: newAmount });
+
+            } else {
+              setUserData(userData);
+            }
           }
         }
       } catch (error) {
@@ -37,8 +48,13 @@ const PiggyBankScreen = ({ navigation }) => {
       }
     };
 
-    getUserData();
-  }, []);
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      getUserData();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
 
   return (
@@ -57,8 +73,23 @@ const PiggyBankScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-        <Text style={styles.buttonLabel}>Voltar</Text>
+      <TouchableOpacity style={styles.backButton} onPress={async () => {
+          if (userData && userData.Amount !== undefined) {
+            const newAmount = userData.Amount; // Obtém o valor atualizado do Amount
+            const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+            const userDocRef = doc(firestore, 'UserData', subcollectionId);
+
+            try {
+              await updateDoc(userDocRef, { Amount: newAmount });
+              navigation.navigate('DashboardScreen', { updatedBalance: newAmount });
+            } catch (error) {
+              console.error('Error updating database:', error);
+            }
+          } else {
+            navigation.goBack(); // Se não houver um valor atualizado, apenas volta
+          }
+        }}>
+          <Text style={styles.buttonLabel}>Voltar</Text>
       </TouchableOpacity>
     </View>
   );

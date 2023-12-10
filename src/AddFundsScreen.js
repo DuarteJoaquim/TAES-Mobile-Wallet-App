@@ -12,26 +12,30 @@ const AddFundsScreen = ({ navigation }) => {
   const [amount, setAmount] = useState('');
   const [userData, setUserData] = useState(null);
 
-  useEffect(() => {
-    const getUserData = async () => {
-      try {
-        const subcollectionId = await AsyncStorage.getItem('subcollectionId');
-        if (subcollectionId) {
-          const userDocRef = doc(firestore, 'UserData', subcollectionId);
-          const userDocSnapshot = await getDoc(userDocRef);
+  const getUserData = async () => {
+    try {
+      const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+      if (subcollectionId) {
+        const userDocRef = doc(firestore, 'UserData', subcollectionId);
+        const userDocSnapshot = await getDoc(userDocRef);
 
-          if (userDocSnapshot.exists()) {
-            const userData = userDocSnapshot.data();
-            setUserData(userData);
-          }
+        if (userDocSnapshot.exists()) {
+          const userData = userDocSnapshot.data();
+          setUserData(userData);
         }
-      } catch (error) {
-        console.error('Error fetching user data:', error);
       }
-    };
+    } catch (error) {
+      console.error('Error fetching user data:', error);
+    }
+  };
 
-    getUserData();
-  }, []);
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      getUserData();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
 
 
   const handleConfirm = async () => {
@@ -58,7 +62,8 @@ const AddFundsScreen = ({ navigation }) => {
           await updateDoc(userDocRef, { Amount: newAmount, PiggyBank: newPiggyBank });
 
           console.log(`Fundos Adicionados: ${amount}`);
-          navigation.navigate('PiggyBankScreen');
+          // Passa o novo saldo como parâmetro ao navegar de volta para a PiggyBankScreen
+          navigation.navigate('PiggyBankScreen', { updatedBalance: newAmount });
         } else {
           console.log('Valor adicionado excede o saldo disponível.');
         }
