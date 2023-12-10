@@ -8,10 +8,16 @@ import {
   TextInput,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { collection, addDoc, query, getDocs, where, doc, updateDoc } from "firebase/firestore"; // Add these imports
+import {
+  collection,
+  addDoc,
+  query,
+  getDocs,
+  where,
+  doc,
+  updateDoc,
+} from "firebase/firestore"; // Add these imports
 import firestore from "./firebase_setup/firebase";
-
-
 
 // Import your image assets
 import sendMoneyIcon from "../assets/transactionIcon.png";
@@ -25,8 +31,6 @@ const SendMoneyScreen = ({ navigation }) => {
   const [receiverPhoneNumberError, setReceiverPhoneNumberError] =
     useState(false);
   const [phoneNumberError, setPhoneNumberError] = useState(false);
-
-  
 
   const validatePhoneNumber = () => {
     return receiverPhoneNumber.length === 9;
@@ -44,118 +48,124 @@ const SendMoneyScreen = ({ navigation }) => {
     }
   };
 
- const handleSubmit = async () => {
-  let isValid = true;
-  let phoneNumberExists = false;
+  const handleSubmit = async () => {
+    let isValid = true;
+    let phoneNumberExists = false;
 
-  if (!validatePhoneNumber()) {
-    setReceiverPhoneNumberError(true);
-    isValid = false;
-  }
-
-  const userCollectionRef = collection(firestore, "UserData");
-
-
-  try {
-    const userQuery = query(
-      userCollectionRef,
-      where("phoneNumber", "==", receiverPhoneNumber)
-    );
-    const querySnapshot = await getDocs(userQuery);
-
-    querySnapshot.forEach((doc) => {
-      const data = doc.data();
-      if (data.phoneNumber === receiverPhoneNumber) {
-        phoneNumberExists = true;
-      }
-    });
-
-    if (!phoneNumberExists) {
-      setPhoneNumberError(true);
+    if (!validatePhoneNumber()) {
+      setReceiverPhoneNumberError(true);
       isValid = false;
     }
 
-    const senderPhoneNumber = await AsyncStorage.getItem("phoneNumber");
-    const userPin = await AsyncStorage.getItem("pin");
-    const userBalance = await AsyncStorage.getItem("balance");
+    const userCollectionRef = collection(firestore, "UserData");
 
-    if (pin === userPin && isValid) {
-      if (senderPhoneNumber === receiverPhoneNumber) {
-        console.log("User cannot send money to himself");
-      } else if (userBalance < amount) {
-        console.log("User does not have enough money to send");
-      } else {
-        // Get the subcollectionId for the sender
-        const senderQuery = query(
-          userCollectionRef,
-          where("phoneNumber", "==", senderPhoneNumber)
-        );
-        const senderSnapshot = await getDocs(senderQuery);
+    try {
+      const userQuery = query(
+        userCollectionRef,
+        where("phoneNumber", "==", receiverPhoneNumber)
+      );
+      const querySnapshot = await getDocs(userQuery);
 
-        if (!senderSnapshot.empty) {
-          const senderDoc = senderSnapshot.docs[0];
-          const senderSubcollectionId = senderDoc.id;
-          const senderAmount = senderDoc.data().Amount;
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+        if (data.phoneNumber === receiverPhoneNumber) {
+          phoneNumberExists = true;
+        }
+      });
 
-          // Get the subcollectionId for the receiver
-          const receiverQuery = query(
+      if (!phoneNumberExists) {
+        setPhoneNumberError(true);
+        isValid = false;
+      }
+
+      const senderPhoneNumber = await AsyncStorage.getItem("phoneNumber");
+      const userPin = await AsyncStorage.getItem("pin");
+      const userBalance = await AsyncStorage.getItem("balance");
+
+      if (pin === userPin && isValid) {
+        if (senderPhoneNumber === receiverPhoneNumber) {
+          console.log("User cannot send money to himself");
+        } else if (userBalance < amount) {
+          console.log("User does not have enough money to send");
+        } else {
+          // Get the subcollectionId for the sender
+          const senderQuery = query(
             userCollectionRef,
-            where("phoneNumber", "==", receiverPhoneNumber)
+            where("phoneNumber", "==", senderPhoneNumber)
           );
-          const receiverSnapshot = await getDocs(receiverQuery);
+          const senderSnapshot = await getDocs(senderQuery);
 
-          if (!receiverSnapshot.empty) {
-            const receiverDoc = receiverSnapshot.docs[0];
-            const receiverSubcollectionId = receiverDoc.id;
-            const receiverAmount = receiverDoc.data().Amount;
-            console.log(senderAmount)
-            console.log(receiverAmount)
-            // Check if senderAmount and receiverAmount are valid numbers
-            if (!isNaN(senderAmount) && !isNaN(receiverAmount)) {
-              const updatedSenderAmount = senderAmount - parseFloat(amount);
-              const updatedReceiverAmount = receiverAmount + parseFloat(amount);
-              
-              const senderDocRef = doc(userCollectionRef, senderSubcollectionId);
-              await updateDoc(senderDocRef, {
-                Amount: updatedSenderAmount,
-              });
-    
-              const receiverDocRef = doc(userCollectionRef, receiverSubcollectionId);
-              await updateDoc(receiverDocRef, {
-                Amount: updatedReceiverAmount,
-              });
-            
+          if (!senderSnapshot.empty) {
+            const senderDoc = senderSnapshot.docs[0];
+            const senderSubcollectionId = senderDoc.id;
+            const senderAmount = senderDoc.data().Amount;
 
-        const tableRef = collection(firestore, "Transactions");
-        const docRef = await addDoc(tableRef, {
-          receiverPhoneNumber,
-          amount: amount,
-          senderPhoneNumber,
-          date: new Date(),
-          description: description,
-        });
+            // Get the subcollectionId for the receiver
+            const receiverQuery = query(
+              userCollectionRef,
+              where("phoneNumber", "==", receiverPhoneNumber)
+            );
+            const receiverSnapshot = await getDocs(receiverQuery);
 
-        console.log("Transaction was successful");
-        navigation.navigate("DashboardScreen");
-        setAmount("");
-        setDescription("");
-        setPin("");
-        setReceiverPhoneNumber("");
+            if (!receiverSnapshot.empty) {
+              const receiverDoc = receiverSnapshot.docs[0];
+              const receiverSubcollectionId = receiverDoc.id;
+              const receiverAmount = receiverDoc.data().Amount;
+              console.log(senderAmount);
+              console.log(receiverAmount);
+              // Check if senderAmount and receiverAmount are valid numbers
+              if (!isNaN(senderAmount) && !isNaN(receiverAmount)) {
+                const updatedSenderAmount = senderAmount - parseFloat(amount);
+                const updatedReceiverAmount =
+                  receiverAmount + parseFloat(amount);
+
+                const senderDocRef = doc(
+                  userCollectionRef,
+                  senderSubcollectionId
+                );
+                await updateDoc(senderDocRef, {
+                  Amount: updatedSenderAmount,
+                });
+
+                const receiverDocRef = doc(
+                  userCollectionRef,
+                  receiverSubcollectionId
+                );
+                await updateDoc(receiverDocRef, {
+                  Amount: updatedReceiverAmount,
+                });
+
+                const tableRef = collection(firestore, "Transactions");
+                const docRef = await addDoc(tableRef, {
+                  receiverPhoneNumber,
+                  amount: amount,
+                  senderPhoneNumber,
+                  date: new Date(),
+                  description: description,
+                });
+
+                console.log("Transaction was successful");
+                const updatedBalance = updatedSenderAmount;
+                navigation.navigate("DashboardScreen", { updatedBalance });
+                setAmount("");
+                setDescription("");
+                setPin("");
+                setReceiverPhoneNumber("");
+              } else {
+                console.log("Invalid senderAmount or receiverAmount");
+              }
+            } else {
+              console.log("Receiver document not found");
+            }
+          } else {
+            console.log("Sender document not found");
+          }
+        }
       } else {
-        console.log("Invalid senderAmount or receiverAmount");
+        console.log("Pin is incorrect");
       }
-      } else {
-        console.log("Receiver document not found");
-      }
-    } else {
-      console.log("Sender document not found");
-    }
-  }
-} else {
-  console.log("Pin is incorrect");
-}
 
- /*
+      /*
       if (isValid) {
         try {
           const tableRef = collection(firestore, "Transactions");
@@ -197,8 +207,7 @@ const SendMoneyScreen = ({ navigation }) => {
           console.error("Error adding document: ", error);
         }
     } */
-  } 
-    catch (error) {
+    } catch (error) {
       console.error("Error querying document:", error);
     }
   };
@@ -225,6 +234,7 @@ const SendMoneyScreen = ({ navigation }) => {
           <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>
         )}
 
+
         <TextInput
           style={styles.input}
           placeholder="Quantia"
@@ -233,6 +243,7 @@ const SendMoneyScreen = ({ navigation }) => {
           onChangeText={handleAmountChange}
           maxLength={9}
         />
+        {/* {codeError && <Text style={styles.errorLabel}>Quantia não </Text>} */}
 
         <TextInput
           style={[styles.input, styles.descriptionInput]}
@@ -243,7 +254,8 @@ const SendMoneyScreen = ({ navigation }) => {
           value={description}
           onChangeText={(text) => setDescription(text)}
         />
-      
+        
+
         <TextInput
           style={styles.input}
           placeholder="Pin de confirmação"
@@ -254,6 +266,8 @@ const SendMoneyScreen = ({ navigation }) => {
           onChangeText={(text) => setPin(text.replace(/[^0-9]/g, ""))}
         />
       </View>
+      {/* {codeError && <Text style={styles.errorLabel}>Palavra-passe deve ter no mínimo 5 caracteres</Text>}
+      {loginError && <Text style={styles.errorLabel}>Palavra-Passe incorreta</Text>} */}
 
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.button} onPress={handleSubmit}>

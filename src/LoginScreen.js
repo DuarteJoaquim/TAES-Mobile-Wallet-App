@@ -112,7 +112,7 @@ const LoginScreen = ({ navigation }) => {
                 <TextInput
                     style={styles.input}
                     placeholder="Nº Telemovel"
-                    keyboardType="numeric"
+                    inputMode="numeric"
                     value={phoneNumber}
                     onChangeText={handlePhoneNumberChange}
                     maxLength={9}

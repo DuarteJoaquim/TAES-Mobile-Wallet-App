@@ -11,7 +11,10 @@ import RemoveFundsScreen from './src/RemoveFundsScreen';
 import AddFundsScreen from './src/AddFundsScreen';
 import LoginScreen from './src/LoginScreen';
 
+
 const Stack = createStackNavigator();
+
+
 
 export default function App() {
   return (

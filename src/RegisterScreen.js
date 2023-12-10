@@ -119,7 +119,7 @@ const RegisterScreen = ({ navigation }) => {
       <TextInput
         style={styles.input}
         placeholder="Nº Telemovel"
-        keyboardType="numeric"
+        inputMode="numeric"
         value={phoneNumber}
         onChangeText={handlePhoneNumberChange}
         maxLength={9}
@@ -144,7 +144,7 @@ const RegisterScreen = ({ navigation }) => {
         <TextInput
           style={styles.passwordInput}
           placeholder="PIN"
-          keyboardType="numeric"
+          inputMode="numeric"
           secureTextEntry={!showPin}
           value={pin}
           onChangeText={handlePinChange}
