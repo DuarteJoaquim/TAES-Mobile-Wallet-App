@@ -1,4 +1,4 @@
-import React, { Component } from "react";
+import React, { useState, useEffect } from "react";
 import {
   StyleSheet,
   View,
@@ -19,6 +19,7 @@ import {
 } from "firebase/firestore";
 import firestore from "./firebase_setup/firebase";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useFocusEffect } from "@react-navigation/native";
 
 // Import your image assets
 import transactionsIcon from "../assets/transactionIcon.png";
@@ -26,59 +27,53 @@ import contactListIcon from "../assets/contactListIcon.png";
 import piggyIcon from "../assets/piggyIcon.png";
 import settingsIcon from "../assets/settingsIcon.png";
 
-const fakeTransactions = [
-  { id: "1", phoneNumber: "+351912345678", amount: 50, date: "2023-11-15" },
-  { id: "2", phoneNumber: "+351923456789", amount: 30, date: "2023-11-14" },
-  { id: "3", phoneNumber: "+351934567890", amount: 20, date: "2023-11-13" },
-];
+const ExampleThree = ({ navigation, route }) => {
+  const [tableHead, setTableHead] = useState([
+    "Telemóvel",
+    "Quantia",
+    "Data",
+    "Descrição",
+  ]);
+  const [widthArr, setWidthArr] = useState([120, 80, 100, 180]);
+  const [balanceValue, setBalanceValue] = useState(null);
+  const [sortDescendingDate, setSortDescendingDate] = useState(true);
+  const [sortDescendingAmount, setSortDescendingAmount] = useState(true);
+  const [phoneNumber, setPhoneNumber] = useState(null);
+  const [originalTransactions, setOriginalTransactions] = useState([]);
+  const [displayedTransactions, setDisplayedTransactions] = useState([]);
 
-export default class ExampleThree extends Component {
-  constructor(props) {
-    super(props);
-    this.state = {
-      tableHead: ["Telemóvel", "Quantia", "Data"],
-      widthArr: [160, 80, 100],
-      balanceValue: null,
-    };
-  }
-
-  async componentDidMount() {
-    this.focusListener = this.props.navigation.addListener(
-      "focus",
-      async () => {
-        const updatedBalance = this.props.route.params?.updatedBalance;
-        if (updatedBalance !== undefined) {
-          this.setState({ balanceValue: updatedBalance });
-        }
-      }
-    );
+  const updateTable = async () => {
     try {
       const subcollectionId = await AsyncStorage.getItem("subcollectionId");
-      // Obter o phoneNumber do cliente logado
-      const phoneNumber = await AsyncStorage.getItem("phoneNumber");
-      this.setState({ phoneNumber: phoneNumber });
+      const userPhoneNumber = await AsyncStorage.getItem("phoneNumber");
+      const userBalance = await AsyncStorage.getItem("balance");
+      const updatedBalance = route.params?.updatedBalance;
+      console.log("userBalance:", userBalance);
+      console.log("Updated balance:", updatedBalance);
+      if (updatedBalance !== undefined) {
+        setBalanceValue(parseFloat(updatedBalance) || 0);
+      } else {
+        setBalanceValue(parseFloat(userBalance) || 0);
+      }
 
-      console.log("subcollectionId:", subcollectionId);
-      console.log("phoneNumber:", phoneNumber);
+      setPhoneNumber(userPhoneNumber);
+      console.log(setBalanceValue);
 
-      // Consultar a coleção "Transactions" onde receiverPhoneNumber ou senderPhoneNumber é igual ao phoneNumber
       const transactionsCollectionRef = collection(firestore, "Transactions");
       const receivedTransactionsQuery = query(
         transactionsCollectionRef,
-        where("receiverPhoneNumber", "==", phoneNumber)
+        where("receiverPhoneNumber", "==", userPhoneNumber)
       );
       const sentTransactionsQuery = query(
         transactionsCollectionRef,
-        where("senderPhoneNumber", "==", phoneNumber)
+        where("senderPhoneNumber", "==", userPhoneNumber)
       );
 
-      // Obter as transações
       const receivedTransactionsSnapshot = await getDocs(
         receivedTransactionsQuery
       );
       const sentTransactionsSnapshot = await getDocs(sentTransactionsQuery);
 
-      // Converter os snapshots de documentos em arrays de dados
       const receivedTransactions = receivedTransactionsSnapshot.docs.map(
         (doc) => doc.data()
       );
@@ -87,174 +82,174 @@ export default class ExampleThree extends Component {
         amount: -doc.data().amount,
       }));
 
-      // Combinar as transações recebidas e enviadas
       const allTransactions = [...receivedTransactions, ...sentTransactions];
 
-      // Atualizar o estado com as transações
-      this.setState({ transactions: allTransactions });
+      // Ordenar por data mais recente
+      const sortedTransactions = allTransactions.sort(
+        (a, b) => b.date.seconds - a.date.seconds
+      );
 
-      if (subcollectionId) {
-        const userDocRef = doc(firestore, "UserData", subcollectionId);
-        const userDoc = await getDoc(userDocRef);
-
-        if (userDoc.exists()) {
-          const userData = userDoc.data();
-          const balanceValue = userData.Amount || 0;
-          this.setState({ balanceValue: balanceValue });
-        }
-      } else if (phoneNumber) {
-        const userCollectionRef = collection(firestore, "UserData");
-        const userQuery = query(
-          userCollectionRef,
-          where("phoneNumber", "==", phoneNumber)
-        );
-        const querySnapshot = await getDocs(userQuery);
-
-        if (!querySnapshot.empty) {
-          const docSnapshot = querySnapshot.docs[0];
-          const userDocRef = doc(firestore, "UserData", docSnapshot.id);
-          const userDoc = await getDoc(userDocRef);
-
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            const balanceValue = userData.Amount || 0;
-            this.setState({ balanceValue: balanceValue });
-          }
-        }
-      } else {
-        console.log("No user information found.");
-      }
+      setOriginalTransactions(sortedTransactions);
+      setDisplayedTransactions(sortedTransactions.slice());
+      console.log("Transactions loaded:", sortedTransactions);
     } catch (error) {
       console.error("Error getting document:", error);
     }
-  }
+  };
 
-  render() {
-    const state = this.state;
-    const { phoneNumber } = this.state;
-    let tableData = [];
-    if (this.state.transactions) {
-      tableData = this.state.transactions.map((transaction) => {
-        const isSender = transaction.senderPhoneNumber === phoneNumber;
-        const loggedInPhoneNumber = phoneNumber;
+  useFocusEffect(
+    React.useCallback(() => {
+      const updatedBalance = route.params?.updatedBalance;
+      if (updatedBalance !== undefined) {
+        setBalanceValue(parseFloat(updatedBalance) || 0);
+      }
+      updateTable();
+    }, [route.params?.updatedBalance])
+  );
 
-        // Determine the other participant's phone number
-        const otherPhoneNumber = isSender
+  const sortTransactionsByDate = () => {
+    const sortedTransactions = [...displayedTransactions].sort(
+      (a, b) =>
+        (sortDescendingDate ? 1 : -1) * (a.date.seconds - b.date.seconds)
+    );
+
+    setDisplayedTransactions(sortedTransactions);
+    setSortDescendingDate(!sortDescendingDate);
+    setSortDescendingAmount(true);
+  };
+
+  const sortTransactionsByAmount = () => {
+    const sortedTransactions = [...displayedTransactions].sort(
+      (a, b) => (sortDescendingAmount ? -1 : 1) * (a.amount - b.amount)
+    );
+
+    setDisplayedTransactions(sortedTransactions);
+    setSortDescendingAmount(!sortDescendingAmount);
+    setSortDescendingDate(true);
+  };
+
+  const renderTableData = () => {
+    const renderedData = displayedTransactions.map((transaction) => {
+      const isSender = transaction.senderPhoneNumber === phoneNumber;
+      const loggedInPhoneNumber = phoneNumber;
+
+      const otherPhoneNumber = isSender
+        ? transaction.receiverPhoneNumber
+        : transaction.senderPhoneNumber;
+
+      const displayPhoneNumber =
+        isSender && loggedInPhoneNumber === transaction.senderPhoneNumber
           ? transaction.receiverPhoneNumber
-          : transaction.senderPhoneNumber;
+          : otherPhoneNumber;
 
-        // If the sender is the logged-in user, show the receiver's phone number
-        const displayPhoneNumber =
-          isSender && loggedInPhoneNumber === transaction.senderPhoneNumber
-            ? transaction.receiverPhoneNumber
-            : otherPhoneNumber;
+      const sign = isSender ? "-" : "+";
+      const textColor = isSender ? "red" : "#00cc44";
 
-        console.log(otherPhoneNumber);
-        console.log(loggedInPhoneNumber);
-        // Show the appropriate sign based on whether the logged-in user is the sender
-        const sign = isSender ? "-" : "+";
-        const textColor = isSender ? "red" : "#00cc44";
+      return [
+        displayPhoneNumber || "N/A",
+        <Text style={{ color: textColor, textAlign: "center" }}>
+          {`${sign}${Math.abs(transaction.amount)} €`}
+        </Text>,
+        Timestamp.fromMillis(transaction.date.seconds * 1000)
+          .toDate()
+          .toLocaleDateString(),
+        transaction.description || "N/A", // Adiciona a descrição ou "N/A" se não houver descrição
+      ];
+    });
 
-        return [
-          displayPhoneNumber || "N/A",
-          <Text
-            style={{ color: textColor, textAlign: "center" }}
-          >{`${sign}${Math.abs(transaction.amount)} €`}</Text>,
-          // Format date consistently
-          Timestamp.fromMillis(transaction.date.seconds * 1000)
-            .toDate()
-            .toLocaleDateString(),
-        ];
-      });
-    }
+    return renderedData;
+  };
 
-    const { navigation } = this.props;
+  return (
+    <View style={styles.container}>
+      <View style={styles.balanceContainer}>
+        <Text style={styles.balanceLabel}>Balance:</Text>
+        <Text style={styles.balanceValue}>{`${balanceValue || 0} €`}</Text>
+      </View>
 
-    // Fake balance value
-    const { balanceValue } = this.state;
+      <TouchableOpacity
+        style={styles.settingsButton}
+        onPress={() => navigation.navigate("Settings")}
+      >
+        <Image
+          source={settingsIcon}
+          style={[styles.icon, { width: 25, height: 25 }]}
+        />
+      </TouchableOpacity>
 
-    return (
-      <View style={styles.container}>
-        {/* Balance */}
-        <View style={styles.balanceContainer}>
-          <Text style={styles.balanceLabel}>Balance:</Text>
-          <Text style={styles.balanceValue}>{`${balanceValue || 0} €`}</Text>
-        </View>
-
-        {/* Settings Button */}
+      <Text style={styles.label}>Transactions</Text>
+      <View style={styles.buttonTableContainer}>
         <TouchableOpacity
-          style={styles.settingsButton}
-          onPress={() => navigation.navigate("Settings")}
+          style={styles.buttonTable}
+          onPress={sortTransactionsByAmount}
         >
-          <Image
-            source={settingsIcon}
-            style={[styles.icon, { width: 25, height: 25 }]}
-          />
+          <Text style={styles.buttonLabelTable}>Ordenar por quantia</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByDate}
+        >
+          <Text style={styles.buttonLabelTable}>Ordenar por data</Text>
+        </TouchableOpacity>
+      </View>
+
+      <ScrollView horizontal={true} style={styles.tableScrollView}>
+        <ScrollView style={styles.tableContainer}>
+          <Table borderStyle={{ borderWidth: 1, borderColor: "#444" }}>
+            <Row
+              data={tableHead}
+              widthArr={widthArr}
+              style={styles.header}
+              textStyle={styles.headerText}
+            />
+          </Table>
+          <ScrollView style={styles.dataWrapper}>
+            <Table borderStyle={{ borderWidth: 1, borderColor: "#444" }}>
+              {renderTableData().map((rowData, index) => (
+                <Row
+                  key={index}
+                  data={rowData}
+                  widthArr={widthArr}
+                  style={[
+                    styles.row,
+                    index % 2 && { backgroundColor: "#333" },
+                  ]}
+                  textStyle={styles.text}
+                />
+              ))}
+            </Table>
+          </ScrollView>
+        </ScrollView>
+      </ScrollView>
+
+      <View style={styles.buttonsContainer}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("PiggyBankScreen")}
+        >
+          <Image source={piggyIcon} style={styles.icon} />
+          <Text style={styles.buttonLabel}>Piggy Bank</Text>
         </TouchableOpacity>
 
-        {/* Label */}
-        <Text style={styles.label}>Transactions</Text>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("SendMoneyScreen")}
+        >
+          <Image source={transactionsIcon} style={styles.icon} />
+          <Text style={styles.buttonLabel}>Enviar Dinheiro</Text>
+        </TouchableOpacity>
 
-        {/* Table */}
-        <ScrollView horizontal={true}>
-          <View>
-            <Table borderStyle={{ borderWidth: 1, borderColor: "#444" }}>
-              <Row
-                data={state.tableHead}
-                widthArr={state.widthArr}
-                style={styles.header}
-                textStyle={styles.headerText}
-              />
-            </Table>
-            <ScrollView style={styles.dataWrapper}>
-              <Table borderStyle={{ borderWidth: 1, borderColor: "#444" }}>
-                {tableData.map((rowData, index) => (
-                  <Row
-                    key={index}
-                    data={rowData}
-                    widthArr={state.widthArr}
-                    style={[
-                      styles.row,
-                      index % 2 && { backgroundColor: "#333" },
-                    ]}
-                    textStyle={styles.text}
-                  />
-                ))}
-              </Table>
-            </ScrollView>
-          </View>
-        </ScrollView>
-
-        {/* Other Buttons */}
-        <View style={styles.buttonsContainer}>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.navigate("PiggyBankScreen")}
-          >
-            <Image source={piggyIcon} style={styles.icon} />
-            <Text style={styles.buttonLabel}>Piggy Bank</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.navigate("SendMoneyScreen")}
-          >
-            <Image source={transactionsIcon} style={styles.icon} />
-            <Text style={styles.buttonLabel}>Enviar Dinheiro</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.button}
-            onPress={() => navigation.navigate("SettingsScreen")}
-          >
-            <Image source={contactListIcon} style={styles.icon} />
-            <Text style={styles.buttonLabel}>Lista Contactos</Text>
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("SettingsScreen")}
+        >
+          <Image source={contactListIcon} style={styles.icon} />
+          <Text style={styles.buttonLabel}>Lista Contactos</Text>
+        </TouchableOpacity>
       </View>
-    );
-  }
-}
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -297,4 +292,37 @@ const styles = StyleSheet.create({
     left: 30,
     alignItems: "center",
   },
+  buttonTableContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 20,
+    marginBottom: 30,
+  },
+  buttonTable: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#333",
+    padding: 10,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "#ccc",
+    marginBottom: 5,
+    marginTop: 5,
+  },
+  buttonLabelTable: {
+    color: "#fff",
+    textAlign: "center",
+  },
+  ScrollViewStyle: {
+    maxHeight: 380,
+    maxWidth: 300,
+  },
+  tableScrollView: {
+    maxHeight: 380,
+    maxWidth: 300,
+  },
+ 
 });
+
+export default ExampleThree;
