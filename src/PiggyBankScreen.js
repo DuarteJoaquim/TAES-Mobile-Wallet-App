@@ -40,7 +40,13 @@ const PiggyBankScreen = ({ navigation }) => {
 
             } else {
               setUserData(userData);
+              console.log("userData.PiggyBank: " + userData.PiggyBank)
+              if (userData.PiggyBank === undefined) {
+                await updateDoc(userDocRef, { PiggyBank: 0 });
+              }
+              console.log("PiggyBank: " + userData.PiggyBank)
             }
+
           }
         }
       } catch (error) {
@@ -56,12 +62,12 @@ const PiggyBankScreen = ({ navigation }) => {
     return unsubscribe;
   }, [navigation]);
 
-
+  
   return (
     <View style={styles.container}>
       <View style={styles.piggyContainer}>
       <Image source={piggyIcon} style={styles.piggyIcon} />
-      <Text style={styles.piggyBankValue}>{userData?.PiggyBank || 'Carregando...'}€</Text>
+      <Text style={styles.piggyBankValue}>{userData?.PiggyBank || '0'}€</Text>
     </View>
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.addButton} onPress={navigateToAddFunds}>
