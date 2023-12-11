@@ -31,6 +31,11 @@ const SendMoneyScreen = ({ navigation }) => {
   const [receiverPhoneNumberError, setReceiverPhoneNumberError] =
     useState(false);
   const [phoneNumberError, setPhoneNumberError] = useState(false);
+  const [amountError, setAmountError] = useState(false);
+  const [codeError, setCodeError] = useState(false);
+  const [pinWrongError, setPinWrongError] = useState(false);
+  const [phoneSameError, setPhoneSameError] = useState(false);
+
 
   const validatePhoneNumber = () => {
     return receiverPhoneNumber.length === 9;
@@ -59,6 +64,10 @@ const SendMoneyScreen = ({ navigation }) => {
 
     const userCollectionRef = collection(firestore, "UserData");
 
+    const senderPhoneNumber = await AsyncStorage.getItem("phoneNumber");
+    const userPin = await AsyncStorage.getItem("pin");
+    const userBalance = await AsyncStorage.getItem("balance");
+
     try {
       const userQuery = query(
         userCollectionRef,
@@ -78,15 +87,24 @@ const SendMoneyScreen = ({ navigation }) => {
         isValid = false;
       }
 
-      const senderPhoneNumber = await AsyncStorage.getItem("phoneNumber");
-      const userPin = await AsyncStorage.getItem("pin");
-      const userBalance = await AsyncStorage.getItem("balance");
+      if (pin !== userPin) {
+        setPinWrongError(true);
+      }
+
+      if (amount <= 0 || amount === "") {
+        setAmountError(true);
+        isValid = false;
+      }
+
+      if (userBalance < amount) {
+        setAmountError(true);
+        console.log("User does not have enough money to send");
+      }
 
       if (pin === userPin && isValid) {
         if (senderPhoneNumber === receiverPhoneNumber) {
+          setPhoneSameError(true);
           console.log("User cannot send money to himself");
-        } else if (userBalance < amount) {
-          console.log("User does not have enough money to send");
         } else {
           // Get the subcollectionId for the sender
           const senderQuery = query(
@@ -233,7 +251,8 @@ const SendMoneyScreen = ({ navigation }) => {
         {receiverPhoneNumberError && (
           <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>
         )}
-
+        {phoneNumberError && <Text style={styles.errorLabel}>Telemóvel não tem VCard</Text>}
+        {phoneSameError && <Text style={styles.errorLabel}>Não pode enviar dinheiro para si mesmo</Text>}
 
         <TextInput
           style={styles.input}
@@ -243,7 +262,8 @@ const SendMoneyScreen = ({ navigation }) => {
           onChangeText={handleAmountChange}
           maxLength={9}
         />
-        {/* {codeError && <Text style={styles.errorLabel}>Quantia não </Text>} */}
+        {amountError && <Text style={styles.errorLabel}>Quantia não está válida</Text>}
+        
 
         <TextInput
           style={[styles.input, styles.descriptionInput]}
@@ -266,8 +286,8 @@ const SendMoneyScreen = ({ navigation }) => {
           onChangeText={(text) => setPin(text.replace(/[^0-9]/g, ""))}
         />
       </View>
-      {/* {codeError && <Text style={styles.errorLabel}>Palavra-passe deve ter no mínimo 5 caracteres</Text>}
-      {loginError && <Text style={styles.errorLabel}>Palavra-Passe incorreta</Text>} */}
+      {codeError && <Text style={styles.errorLabel}>Pin tem de ter 3 digitos</Text>}
+      {pinWrongError && <Text style={styles.errorLabel}>Pin incorreto</Text>}
 
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.button} onPress={handleSubmit}>
