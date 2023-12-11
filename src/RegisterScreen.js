@@ -97,6 +97,9 @@ const RegisterScreen = ({ navigation }) => {
 
         await AsyncStorage.setItem('phoneNumber', phoneNumber);
         await AsyncStorage.setItem('subcollectionId', docRef.id);
+        await AsyncStorage.setItem('pin', pin);
+        await AsyncStorage.setItem('balance', 0);
+        await AsyncStorage.setItem('piggyBank', 0);
 
         navigation.navigate('DashboardScreen'); // Redirecionar após o registro bem-sucedido
       } catch (error) {

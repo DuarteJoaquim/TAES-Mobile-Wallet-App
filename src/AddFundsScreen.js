@@ -106,14 +106,14 @@ const AddFundsScreen = ({ navigation }) => {
         <View style={styles.balanceItem}>
           <Text style={styles.label}>Saldo Contabilístico</Text>
           <Text style={styles.value}>
-            {userData?.Amount || "Carregando..."}€
+            {userData?.Amount || "0"}€
           </Text>
         </View>
 
         <View style={styles.balanceItem}>
           <Text style={styles.label}>Piggy Bank</Text>
           <Text style={styles.value}>
-            {userData?.PiggyBank || "Carregando..."}€
+            {userData?.PiggyBank || "0"}€
           </Text>
         </View>
       </View>

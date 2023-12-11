@@ -46,16 +46,7 @@ const ExampleThree = ({ navigation, route }) => {
     try {
       const subcollectionId = await AsyncStorage.getItem("subcollectionId");
       const userPhoneNumber = await AsyncStorage.getItem("phoneNumber");
-      const userBalance = await AsyncStorage.getItem("balance");
-      const updatedBalance = route.params?.updatedBalance;
-      console.log("userBalance:", userBalance);
-      console.log("Updated balance:", updatedBalance);
-      if (updatedBalance !== undefined) {
-        setBalanceValue(parseFloat(updatedBalance) || 0);
-      } else {
-        setBalanceValue(parseFloat(userBalance) || 0);
-      }
-
+      
       setPhoneNumber(userPhoneNumber);
       console.log(setBalanceValue);
 
@@ -98,12 +89,38 @@ const ExampleThree = ({ navigation, route }) => {
   };
 
   useFocusEffect(
-    React.useCallback(() => {
-      const updatedBalance = route.params?.updatedBalance;
-      if (updatedBalance !== undefined) {
-        setBalanceValue(parseFloat(updatedBalance) || 0);
-      }
-      updateTable();
+    React.useCallback(async () => {
+      const fetchData = async () => {
+        try {
+          const subcollectionId = await AsyncStorage.getItem("subcollectionId");
+          const userPhoneNumber = await AsyncStorage.getItem("phoneNumber");
+          const updatedBalance = route.params?.updatedBalance;
+  
+          if (updatedBalance !== undefined) {
+            setBalanceValue(parseFloat(updatedBalance) || 0);
+          } else {
+            // Consulta ao Firestore para obter o valor do saldo
+            const userDocRef = doc(firestore, 'UserData', subcollectionId);
+            const userDocSnapshot = await getDoc(userDocRef);
+  
+            if (userDocSnapshot.exists()) {
+              const userData = userDocSnapshot.data();
+              const userBalance = userData?.Amount || 0;
+              console.log("Entrou no Firestore: " + userBalance)
+              setBalanceValue(parseFloat(userBalance));
+            } else {
+              console.log("Documento do usuário não encontrado no Firestore.");
+            }
+          }
+  
+          setPhoneNumber(userPhoneNumber);
+          updateTable();
+        } catch (error) {
+          console.error("Error getting document:", error);
+        }
+      };
+  
+      fetchData();
     }, [route.params?.updatedBalance])
   );
 
@@ -225,7 +242,8 @@ const ExampleThree = ({ navigation, route }) => {
       <View style={styles.buttonsContainer}>
         <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.navigate("PiggyBankScreen")}
+          onPress={() => navigation.navigate("PiggyBankScreen", { updatedBalance: balanceValue})}
+     
         >
           <Image source={piggyIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Piggy Bank</Text>

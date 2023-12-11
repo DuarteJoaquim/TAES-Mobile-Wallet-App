@@ -97,7 +97,7 @@ const RemoveFundsScreen = ({ navigation }) => {
         <View style={styles.balanceItem}>
           <Text style={styles.label}>Saldo Contabilístico</Text>
           <Text style={styles.value}>
-            {userData?.Amount || "Carregando..."}€
+            {userData?.Amount || "0"}€
           </Text>
         </View>
 
@@ -105,7 +105,7 @@ const RemoveFundsScreen = ({ navigation }) => {
           <Text style={styles.label}>Piggy Bank</Text>
           <View style={styles.piggyContainer}>
             <Text style={styles.value}>
-              {userData?.PiggyBank || "Carregando..."}€
+              {userData?.PiggyBank || "0"}€
             </Text>
             <Image source={piggyIcon} style={styles.piggyIcon} />
           </View>
