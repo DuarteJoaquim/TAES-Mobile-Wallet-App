@@ -55,6 +55,11 @@ export default function App() {
           component={AddFundsScreen}
           options={{ headerShown: false }} // Hide the header for SendMoneyScreen
         />
+          <Stack.Screen
+            name="RemoveFundsScreen"
+            component={RemoveFundsScreen}
+            options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+          />
          <Stack.Screen
           name="LoginScreen"
           component={LoginScreen}

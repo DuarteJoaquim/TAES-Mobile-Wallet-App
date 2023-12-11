@@ -1,7 +1,16 @@
-import React from 'react';
-import { StyleSheet, View, Text, TouchableOpacity } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, View, Text, TextInput, TouchableOpacity, Image } from 'react-native';
+import { doc, updateDoc, getDoc } from 'firebase/firestore';
+import firestore from './firebase_setup/firebase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import piggyIcon from '../assets/piggyIcon.png';
+
 
 const PiggyBankScreen = ({ navigation }) => {
+
+  const [userData, setUserData] = useState(null);
+  
   const navigateToAddFunds = () => {
     navigation.navigate('AddFundsScreen');
   };
@@ -10,10 +19,50 @@ const PiggyBankScreen = ({ navigation }) => {
     navigation.navigate('RemoveFundsScreen');
   };
 
+
+    const getUserData = async () => {
+      try {
+        const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+        if (subcollectionId) {
+          const userDocRef = doc(firestore, 'UserData', subcollectionId);
+          const userDocSnapshot = await getDoc(userDocRef);
+
+          if (userDocSnapshot.exists()) {
+            const userData = userDocSnapshot.data();
+            const updatedBalance = navigation.params?.updatedBalance;
+
+            if (updatedBalance !== undefined) {
+              const newAmount = updatedBalance; // Atualiza o Amount com o valor recebido
+              setUserData(prevData => ({ ...prevData, Amount: newAmount }));
+
+              // Atualiza o banco de dados com o novo valor do Amount
+              await updateDoc(userDocRef, { Amount: newAmount });
+
+            } else {
+              setUserData(userData);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      }
+    };
+
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('focus', () => {
+      getUserData();
+    });
+
+    return unsubscribe;
+  }, [navigation]);
+
+
   return (
     <View style={styles.container}>
-      <Text style={styles.piggyBankValue}>0€</Text>
-
+      <View style={styles.piggyContainer}>
+      <Image source={piggyIcon} style={styles.piggyIcon} />
+      <Text style={styles.piggyBankValue}>{userData?.PiggyBank || 'Carregando...'}€</Text>
+    </View>
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.addButton} onPress={navigateToAddFunds}>
           <Text style={styles.buttonLabel}>Adicionar Fundos</Text>
@@ -24,8 +73,23 @@ const PiggyBankScreen = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
-        <Text style={styles.buttonLabel}>Voltar</Text>
+      <TouchableOpacity style={styles.backButton} onPress={async () => {
+          if (userData && userData.Amount !== undefined) {
+            const newAmount = userData.Amount; // Obtém o valor atualizado do Amount
+            const subcollectionId = await AsyncStorage.getItem('subcollectionId');
+            const userDocRef = doc(firestore, 'UserData', subcollectionId);
+
+            try {
+              await updateDoc(userDocRef, { Amount: newAmount });
+              navigation.navigate('DashboardScreen', { updatedBalance: newAmount });
+            } catch (error) {
+              console.error('Error updating database:', error);
+            }
+          } else {
+            navigation.goBack(); // Se não houver um valor atualizado, apenas volta
+          }
+        }}>
+          <Text style={styles.buttonLabel}>Voltar</Text>
       </TouchableOpacity>
     </View>
   );
@@ -38,12 +102,25 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#222',
   },
+
+
+  piggyContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
   piggyBankValue: {
     fontSize: 36,
     fontWeight: 'bold',
     color: '#fff',
     marginBottom: 20,
   },
+  piggyIcon: {
+    width: 55,
+    height: 55, 
+    marginBottom: 15,
+  },
+
   buttonsContainer: {
     alignItems: 'center',
   },
