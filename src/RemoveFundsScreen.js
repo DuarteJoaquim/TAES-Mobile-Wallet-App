@@ -107,7 +107,6 @@ const RemoveFundsScreen = ({ navigation }) => {
             <Text style={styles.value}>
               {userData?.PiggyBank || "0"}€
             </Text>
-            <Image source={piggyIcon} style={styles.piggyIcon} />
           </View>
         </View>
       </View>

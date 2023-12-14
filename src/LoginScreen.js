@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     errorLabel: {
         color: 'red',
         fontSize: 12,
-        alignSelf: 'flex-center',
+        alignSelf: 'center',
         marginLeft: 10,
         marginTop: 1,
     },

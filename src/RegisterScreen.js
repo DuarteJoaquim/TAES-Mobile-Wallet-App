@@ -98,8 +98,12 @@ const RegisterScreen = ({ navigation }) => {
         await AsyncStorage.setItem('phoneNumber', phoneNumber);
         await AsyncStorage.setItem('subcollectionId', docRef.id);
         await AsyncStorage.setItem('pin', pin);
-        await AsyncStorage.setItem('balance', 0);
-        await AsyncStorage.setItem('piggyBank', 0);
+        const balance = '0';
+        const myJson = JSON.stringify(balance);
+        const piggybank = '0';
+        const myJson1 = JSON.stringify(piggybank);
+        await AsyncStorage.setItem('balance', myJson);
+        await AsyncStorage.setItem('piggyBank', myJson1);
 
         navigation.navigate('DashboardScreen'); // Redirecionar após o registro bem-sucedido
       } catch (error) {
@@ -233,7 +237,7 @@ const styles = StyleSheet.create({
   errorLabel: {
     color: 'red',
     fontSize: 12,
-    alignSelf: 'flex-center',
+    alignSelf: 'center',
     marginLeft: 10,
     marginTop: 1,
   },
