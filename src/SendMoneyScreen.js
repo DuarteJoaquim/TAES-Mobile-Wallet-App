@@ -89,6 +89,7 @@ const SendMoneyScreen = ({ navigation }) => {
 
       if (pin !== userPin) {
         setPinWrongError(true);
+        isValid = false;
       }
 
       if (amount <= 0 || amount === "") {
@@ -98,6 +99,7 @@ const SendMoneyScreen = ({ navigation }) => {
 
       if (userBalance < amount) {
         setAmountError(true);
+        isValid = false;
         console.log("User does not have enough money to send");
       }
 

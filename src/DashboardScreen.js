@@ -89,7 +89,7 @@ const ExampleThree = ({ navigation, route }) => {
   };
 
   useFocusEffect(
-    React.useCallback(async () => {
+    React.useCallback( () => {
       const fetchData = async () => {
         try {
           const subcollectionId = await AsyncStorage.getItem("subcollectionId");
