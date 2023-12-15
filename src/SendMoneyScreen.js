@@ -46,10 +46,25 @@ const SendMoneyScreen = ({ navigation }) => {
   };
 
   const handleAmountChange = (text) => {
-    // Remove all non-numeric characters but accept a dot only, not a comma for only 2 decimal numbers
-    if (!/[^0-9^.,]/.test(text)) {
-      setAmount(text.replace(/,/g, "."));
+    // Allow only numbers and a dot, and limit to 2 decimal places
+    const sanitizedText = text.replace(/[^0-9.]/g, "");
+
+    // Split the text into integer and decimal parts
+    const parts = sanitizedText.split(".");
+    const integerPart = parts[0];
+    const decimalPart = parts[1];
+
+    // Combine the integer part and up to 2 decimal places
+    let formattedAmount = integerPart;
+    if (decimalPart !== undefined) {
+      formattedAmount += `.${decimalPart.slice(0, 2)}`;
     }
+
+    setAmount(formattedAmount);
+  };
+
+  const roundToTwoDecimals = (number) => {
+    return isNaN(number) ? "" : Math.floor(parseFloat(number) * 100) / 100;
   };
 
   const handleSubmit = async () => {
@@ -88,6 +103,11 @@ const SendMoneyScreen = ({ navigation }) => {
 
       if (pin !== userPin) {
         setPinWrongError(true);
+        isValid = false;
+      }
+
+      if (pin.length !== 4) {
+        setCodeError(true);
         isValid = false;
       }
 
@@ -139,6 +159,11 @@ const SendMoneyScreen = ({ navigation }) => {
                 const updatedReceiverAmount =
                   receiverAmount + parseFloat(amount);
 
+                const roundedAmount =
+                  Math.floor(parseFloat(amount) * 100) / 100;
+                console.log("Amount:", amount);
+                console.log("Rounded amount:", roundedAmount);
+
                 // New code to handle the piggy bank
                 const roundedUpAmount = Math.ceil(parseFloat(amount));
                 const piggyBankAmount = roundedUpAmount - parseFloat(amount);
@@ -146,7 +171,19 @@ const SendMoneyScreen = ({ navigation }) => {
                 const oldBalanceSender = senderAmount;
                 const newBalanceSender = updatedSenderAmount;
                 const oldBalanceReceiver = receiverAmount;
-                const newBalanceReceiver = updatedReceiverAmount;  
+                const newBalanceReceiver = updatedReceiverAmount;
+
+                const updatedSenderAmountFormatted = roundToTwoDecimals(updatedSenderAmount);
+                const updatedReceiverAmountFormatted = roundToTwoDecimals(updatedReceiverAmount);
+
+                const oldBalanceSenderFormatted =
+                  roundToTwoDecimals(oldBalanceSender);
+                const newBalanceSenderFormatted =
+                  roundToTwoDecimals(newBalanceSender);
+                const oldBalanceReceiverFormatted =
+                  roundToTwoDecimals(oldBalanceReceiver);
+                const newBalanceReceiverFormatted =
+                  roundToTwoDecimals(newBalanceReceiver);
 
                 const senderDocRef = doc(
                   userCollectionRef,
@@ -186,24 +223,24 @@ const SendMoneyScreen = ({ navigation }) => {
                   receiverSubcollectionId
                 );
                 await updateDoc(receiverDocRef, {
-                  Amount: updatedReceiverAmount,
+                  Amount: updatedReceiverAmountFormatted,
                 });
 
                 const tableRef = collection(firestore, "Transactions");
                 const docRef = await addDoc(tableRef, {
                   receiverPhoneNumber,
-                  amount: amount,
+                  amount: roundedAmount,
                   senderPhoneNumber,
                   date: new Date(),
                   description: description,
-                  old_balance_sender: oldBalanceSender,
-                  new_balance_sender: newBalanceSender,
-                  old_balance_receiver: oldBalanceReceiver,
-                  new_balance_receiver: newBalanceReceiver,
+                  old_balance_sender: oldBalanceSenderFormatted,
+                  new_balance_sender: newBalanceSenderFormatted,
+                  old_balance_receiver: oldBalanceReceiverFormatted,
+                  new_balance_receiver: newBalanceReceiverFormatted,
                 });
 
                 console.log("Transaction was successful");
-                const updatedBalance = updatedSenderAmount;
+                const updatedBalance = updatedSenderAmountFormatted;
                 navigation.navigate("DashboardScreen", { updatedBalance });
                 setAmount("");
                 setDescription("");
@@ -223,48 +260,7 @@ const SendMoneyScreen = ({ navigation }) => {
         console.log("Pin is incorrect");
       }
 
-      /*
-      if (isValid) {
-        try {
-          const tableRef = collection(firestore, "Transactions");
-          const docRef = await addDoc(tableRef, {
-            receiverPhoneNumber,
-            amount: amount,
-            senderPhoneNumber,
-            date: new Date(),
-            description: description,
-          });
-
-          console.log("Document successfully added!");
-
-          await AsyncStorage.setItem("phoneNumber", receiverPhoneNumber);
-          await AsyncStorage.setItem("subcollectionId", docRef.id);
-
-          // if pin is the same as the user's pin, which in the table UserData is stored as pin (not hashed) then it should create the transaction in the Transactions table with the values amount, date, description, receiverPhoneNumber and senderPhoneNumber (which is the user's phone number)
-          // if pin is not the same as the user's pin, then it should not create the transaction in the Transactions table and it should show an error message saying that the pin is incorrect
-          // if the user's phone number is not in the UserData table, then it should show an error message saying that the phone number is not registered
-          // if the receiverPhoneNumber is not in the UserData table, then it should show an error message saying that the phone number is not registered
-          // if the user's phone number is the same as the receiverPhoneNumber, then it should show an error message saying that the user cannot send money to himself
-          // if the user's balance is less than the amount, then it should show an error message saying that the user does not have enough money to send
-          // if the user's balance is greater than the amount, then it should create the transaction in the Transactions table with the values amount, date, description, receiverPhoneNumber and senderPhoneNumber (which is the user's phone number)
-          // if the user's balance is greater than the amount, then it should subtract the amount from the user's balance in the UserData table
-          // if the user's balance is greater than the amount, then it should add the amount to the receiver's balance in the UserData table
-          // if the user's balance is greater than the amount, then it should show a message saying that the transaction was successful
-          // if the user's balance is greater than the amount, then it should navigate back to the DashboardScreen
-          // if the user's balance is greater than the amount, then it should clear the amount, description and pin fields
-          // if the user's balance is greater than the amount, then it should clear the receiverPhoneNumber field
-          // logic to handle all the above cases
-          // implementation of the above logic
-          
-          // logic to retrieve the user pin from the UserData table
-          
-      
-  
-
-        } catch (error) {
-          console.error("Error adding document: ", error);
-        }
-    } */
+     
     } catch (error) {
       console.error("Error querying document:", error);
     }
@@ -303,11 +299,12 @@ const SendMoneyScreen = ({ navigation }) => {
         <TextInput
           style={styles.input}
           placeholder="Quantia"
-          keyboardType="numeric" // Enforce numeric keyboard
+          inputMode="numeric"
           value={amount}
           onChangeText={handleAmountChange}
           maxLength={9}
         />
+
         {amountError && (
           <Text style={styles.errorLabel}>Quantia não está válida</Text>
         )}
@@ -333,7 +330,7 @@ const SendMoneyScreen = ({ navigation }) => {
         />
       </View>
       {codeError && (
-        <Text style={styles.errorLabel}>Pin tem de ter 3 digitos</Text>
+        <Text style={styles.errorLabel}>Pin tem de ter 4 digitos</Text>
       )}
       {pinWrongError && <Text style={styles.errorLabel}>Pin incorreto</Text>}
 

@@ -151,31 +151,31 @@ const ExampleThree = ({ navigation, route }) => {
       if (!transaction) {
         return []; // Return an empty array if transaction is undefined
       }
-  
+
       const isSender = transaction.senderPhoneNumber === phoneNumber;
       const loggedInPhoneNumber = phoneNumber;
-  
+
       const otherPhoneNumber = isSender
         ? transaction.receiverPhoneNumber
         : transaction.senderPhoneNumber;
-  
+
       const displayPhoneNumber =
         isSender && loggedInPhoneNumber === transaction.senderPhoneNumber
           ? transaction.receiverPhoneNumber
           : otherPhoneNumber;
-  
+
       const sign = isSender ? "-" : "+";
       const textColor = isSender ? "red" : "#00cc44";
-  
+
       // Corrected the variables for Saldo Antigo and Saldo Atual
       const saldoAntigo = isSender
         ? transaction.old_balance_sender
         : transaction.old_balance_receiver;
-  
+
       const saldoAtual = isSender
         ? transaction.new_balance_sender
         : transaction.new_balance_receiver;
-  
+
       return [
         displayPhoneNumber || "N/A",
         <Text style={{ color: textColor, textAlign: "center" }}>
@@ -192,7 +192,7 @@ const ExampleThree = ({ navigation, route }) => {
         </Text>,
       ];
     });
-  
+
     return renderedData;
   };
 
@@ -214,7 +214,6 @@ const ExampleThree = ({ navigation, route }) => {
       </TouchableOpacity>
 
       <Text style={styles.label}>Ultima Transação</Text>
-      
 
       <ScrollView horizontal={true} style={styles.tableScrollView}>
         <ScrollView style={styles.tableContainer}>
@@ -266,7 +265,12 @@ const ExampleThree = ({ navigation, route }) => {
 
         <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.navigate("SendMoneyScreen")}
+          onPress={async () => {
+            // Store balanceValue in AsyncStorage
+            await AsyncStorage.setItem("balance", balanceValue.toString());
+            // Navigate to SendMoneyScreen
+            navigation.navigate("SendMoneyScreen");
+          }}
         >
           <Image source={transactionsIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Enviar Dinheiro</Text>
@@ -320,7 +324,7 @@ const styles = StyleSheet.create({
     marginBottom: 40,
     marginTop: 50,
   },
-  balanceValue: { fontSize: 25, color: "#fff", marginTop: 50, },
+  balanceValue: { fontSize: 25, color: "#fff", marginTop: 50 },
   settingsButton: {
     position: "absolute",
     top: 30,
