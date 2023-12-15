@@ -20,6 +20,9 @@ const RemoveFundsScreen = ({ navigation }) => {
   const [userData, setUserData] = useState(null);
   const [saldoError, setSaldoError] = useState(false);
   const [saldoZeroError, setSaldoZeroError] = useState(false);
+  const [codeError, setCodeError] = useState(false);
+  const [pinWrongError, setPinWrongError] = useState(false);
+  const [pin, setPin] = useState("");
 
   useEffect(() => {
     const getUserData = async () => {
@@ -42,6 +45,28 @@ const RemoveFundsScreen = ({ navigation }) => {
     getUserData();
   }, []);
 
+  const handleAmountChange = (text) => {
+    // Allow only numbers and a dot, and limit to 2 decimal places
+    const sanitizedText = text.replace(/[^0-9.]/g, "");
+
+    // Split the text into integer and decimal parts
+    const parts = sanitizedText.split(".");
+    const integerPart = parts[0];
+    const decimalPart = parts[1];
+
+    // Combine the integer part and up to 2 decimal places
+    let formattedAmount = integerPart;
+    if (decimalPart !== undefined) {
+      formattedAmount += `.${decimalPart.slice(0, 2)}`;
+    }
+
+    setAmount(formattedAmount);
+  };
+
+  const roundToTwoDecimals = (number) => {
+    return isNaN(number) ? "" : Math.floor(parseFloat(number) * 100) / 100;
+  };
+
   const handleConfirm = async () => {
     try {
       const subcollectionId = await AsyncStorage.getItem("subcollectionId");
@@ -53,21 +78,35 @@ const RemoveFundsScreen = ({ navigation }) => {
           const currentAmount = userData.Amount || 0;
           const currentPiggyBank = userData.PiggyBank || 0;
 
-          if (Number(amount) <= currentPiggyBank) {
-            if (Number(amount) <= 0 || amount === "") {
+          const amountFormatted = roundToTwoDecimals(amount);
+
+          const isValid = true;
+
+          if (pin.length !== 4) {
+            setCodeError(true);
+            isValid = false;
+          } else if (pin !== userData.pin) {
+            setPinWrongError(true);
+            isValid = false;
+          }
+
+          if (Number(amountFormatted) <= currentPiggyBank && isValid) {
+            if (Number(amountFormatted) <= 0 || amountFormatted === "") {
               setSaldoZeroError(true);
             } else {
-              const newAmount = currentAmount + Number(amount);
-              const newPiggyBank = currentPiggyBank - Number(amount);
+              const newAmount = currentAmount + Number(amountFormatted);
+              const newAmountFormatted = roundToTwoDecimals(newAmount);
+              const newPiggyBank = currentPiggyBank - Number(amountFormatted);
+              const newPiggyBankFormatted = roundToTwoDecimals(newPiggyBank);
 
               await updateDoc(userDocRef, {
-                Amount: newAmount,
-                PiggyBank: newPiggyBank,
+                Amount: newAmountFormatted,
+                PiggyBank: newPiggyBankFormatted,
               });
 
-              console.log(`Fundos Removidos: ${amount}`);
+              console.log(`Fundos Removidos: ${amountFormatted}`);
               navigation.navigate("PiggyBankScreen", {
-                updatedBalance: newAmount,
+                updatedBalance: newAmountFormatted,
               });
             }
           } else {
@@ -118,7 +157,8 @@ const RemoveFundsScreen = ({ navigation }) => {
         placeholder="Insira o valor"
         keyboardType="numeric"
         value={amount}
-        onChangeText={(text) => setAmount(text)}
+        onChangeText={handleAmountChange}
+        maxLength={9}
       />
 
       {saldoError && (
@@ -129,6 +169,19 @@ const RemoveFundsScreen = ({ navigation }) => {
       {saldoZeroError && (
         <Text style={styles.errorLabel}>Valor tem que ser maior que 0€.</Text>
       )}
+      <TextInput
+        style={styles.amountInput}
+        placeholder="Pin de confirmação"
+        secureTextEntry={true}
+        keyboardType="numeric"
+        maxLength={4}
+        value={pin}
+        onChangeText={(text) => setPin(text.replace(/[^0-9]/g, ""))}
+      />
+      {codeError && (
+        <Text style={styles.errorLabel}>Pin tem de ter 4 digitos</Text>
+      )}
+      {pinWrongError && <Text style={styles.errorLabel}>Pin incorreto</Text>}
 
       <View style={styles.buttonsContainer}>
         <TouchableOpacity style={styles.button} onPress={handleConfirm}>
