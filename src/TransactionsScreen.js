@@ -133,6 +133,24 @@ const TransactionsScreen = ({ navigation, route }) => {
     setSortDescendingDate(true);
   };
 
+  const sortTransactionsByType = () => {
+    const sortedTransactions = [...displayedTransactions].filter(
+      (transaction) => {
+        // Toggle between credit and debit transactions
+        return sortDescendingType
+          ? transaction.amount < 0 // Show debit transactions
+          : transaction.amount >= 0; // Show credit transactions
+      }
+    );
+
+    setDisplayedTransactions(sortedTransactions);
+    setSortDescendingType(!sortDescendingType);
+    setSortDescendingAmount(true);
+    setSortDescendingDate(true);
+  };
+
+
+
   const renderTableData = () => {
     const renderedData = displayedTransactions.map((transaction) => {
       const isSender = transaction.senderPhoneNumber === phoneNumber;
@@ -194,6 +212,12 @@ const TransactionsScreen = ({ navigation, route }) => {
           onPress={sortTransactionsByDate}
         >
           <Text style={styles.buttonLabelTable}>Ordenar por data</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByType}
+        >
+          <Text style={styles.buttonLabelTable}>Ordenar por tipo</Text>
         </TouchableOpacity>
       </View>
 

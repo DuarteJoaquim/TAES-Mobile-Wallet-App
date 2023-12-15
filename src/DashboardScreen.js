@@ -148,30 +148,34 @@ const ExampleThree = ({ navigation, route }) => {
 
   const renderTableData = () => {
     const renderedData = displayedTransactions.map((transaction) => {
+      if (!transaction) {
+        return []; // Return an empty array if transaction is undefined
+      }
+  
       const isSender = transaction.senderPhoneNumber === phoneNumber;
       const loggedInPhoneNumber = phoneNumber;
-
+  
       const otherPhoneNumber = isSender
         ? transaction.receiverPhoneNumber
         : transaction.senderPhoneNumber;
-
+  
       const displayPhoneNumber =
         isSender && loggedInPhoneNumber === transaction.senderPhoneNumber
           ? transaction.receiverPhoneNumber
           : otherPhoneNumber;
-
+  
       const sign = isSender ? "-" : "+";
       const textColor = isSender ? "red" : "#00cc44";
-
+  
       // Corrected the variables for Saldo Antigo and Saldo Atual
       const saldoAntigo = isSender
         ? transaction.old_balance_sender
         : transaction.old_balance_receiver;
-
+  
       const saldoAtual = isSender
         ? transaction.new_balance_sender
         : transaction.new_balance_receiver;
-
+  
       return [
         displayPhoneNumber || "N/A",
         <Text style={{ color: textColor, textAlign: "center" }}>
@@ -188,7 +192,7 @@ const ExampleThree = ({ navigation, route }) => {
         </Text>,
       ];
     });
-
+  
     return renderedData;
   };
 
