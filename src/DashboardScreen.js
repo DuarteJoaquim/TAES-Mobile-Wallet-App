@@ -278,7 +278,7 @@ const ExampleThree = ({ navigation, route }) => {
 
         <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.navigate("SettingsScreen")}
+          onPress={() => navigation.navigate("ContactListScreen")}
         >
           <Image source={contactListIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Lista Contactos</Text>
