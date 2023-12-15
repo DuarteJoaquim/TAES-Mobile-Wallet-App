@@ -12,6 +12,8 @@ import AddFundsScreen from './src/AddFundsScreen';
 import LoginScreen from './src/LoginScreen';
 import TransactionsScreen from './src/TransactionsScreen';
 import SettingsScreen from './src/SettingsScreen';
+import ContactListScreen from './src/ContactListScreen';
+import AddContactScreen from './src/AddContactScreen';
 
 
 const Stack = createStackNavigator();
@@ -77,7 +79,16 @@ export default function App() {
           component={SettingsScreen}
           options={{headerShown: false}} // Hide the header for SendMoneyScreen
         />
-        
+        <Stack.Screen
+          name="ContactListScreen"
+          component={ContactListScreen}
+          options={{headerShown: false}} // Hide the header for RegisterScreen
+        />
+        <Stack.Screen
+          name="AddContactScreen"
+          component={AddContactScreen}
+          options={{headerShown: false}} // Hide the header for RegisterScreen
+        />
        
       </Stack.Navigator>
     </NavigationContainer>
