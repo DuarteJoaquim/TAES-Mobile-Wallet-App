@@ -10,6 +10,7 @@ import PiggyBankScreen from './src/PiggyBankScreen';
 import RemoveFundsScreen from './src/RemoveFundsScreen';
 import AddFundsScreen from './src/AddFundsScreen';
 import LoginScreen from './src/LoginScreen';
+import TransactionsScreen from './src/TransactionsScreen';
 
 
 const Stack = createStackNavigator();
@@ -65,6 +66,12 @@ export default function App() {
           component={LoginScreen}
           options={{ headerShown: false }} // Hide the header for SendMoneyScreen
         />
+        <Stack.Screen
+          name="TransactionsScreen"
+          component={TransactionsScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
+        />
+        
        
       </Stack.Navigator>
     </NavigationContainer>
