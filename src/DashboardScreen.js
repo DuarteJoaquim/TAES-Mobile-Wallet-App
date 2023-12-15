@@ -201,7 +201,7 @@ const ExampleThree = ({ navigation, route }) => {
 
       <TouchableOpacity
         style={styles.settingsButton}
-        onPress={() => navigation.navigate("Settings")}
+        onPress={() => navigation.navigate("SettingsScreen")}
       >
         <Image
           source={settingsIcon}

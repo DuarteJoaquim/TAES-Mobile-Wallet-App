@@ -92,7 +92,8 @@ const LoginScreen = ({ navigation }) => {
               await AsyncStorage.setItem('pin', userDoc.data().pin);
               console.log(userDoc.data().pin);
               await AsyncStorage.setItem('password', userDoc.data().password);
-              await AsyncStorage.setItem('balance', userDoc.data().Amount);
+              const myJson = JSON.stringify(userDoc.data().Amount);
+              await AsyncStorage.setItem('balance', myJson);
               console.log("balance: " + userDoc.data().amount);
               await AsyncStorage.setItem('subcollectionId', userDoc.id);
       
