@@ -36,7 +36,6 @@ const SendMoneyScreen = ({ navigation }) => {
   const [pinWrongError, setPinWrongError] = useState(false);
   const [phoneSameError, setPhoneSameError] = useState(false);
 
-
   const validatePhoneNumber = () => {
     return receiverPhoneNumber.length === 9;
   };
@@ -66,7 +65,7 @@ const SendMoneyScreen = ({ navigation }) => {
 
     const senderPhoneNumber = await AsyncStorage.getItem("phoneNumber");
     const userPin = await AsyncStorage.getItem("pin");
-    const userBalance = await AsyncStorage.getItem("balance");
+    const userBalance = parseFloat(await AsyncStorage.getItem("balance"));
 
     try {
       const userQuery = query(
@@ -89,15 +88,18 @@ const SendMoneyScreen = ({ navigation }) => {
 
       if (pin !== userPin) {
         setPinWrongError(true);
-      }
-
-      if (amount <= 0 || amount === "") {
-        setAmountError(true);
         isValid = false;
       }
 
-      if (userBalance < amount) {
+      if (
+        parseFloat(amount) > userBalance ||
+        isNaN(parseFloat(amount)) ||
+        parseFloat(amount) <= 0
+      ) {
         setAmountError(true);
+        isValid = false;
+        console.log("User balance:", userBalance);
+        console.log("Amount:", amount);
         console.log("User does not have enough money to send");
       }
 
@@ -137,6 +139,15 @@ const SendMoneyScreen = ({ navigation }) => {
                 const updatedReceiverAmount =
                   receiverAmount + parseFloat(amount);
 
+                // New code to handle the piggy bank
+                const roundedUpAmount = Math.ceil(parseFloat(amount));
+                const piggyBankAmount = roundedUpAmount - parseFloat(amount);
+
+                const oldBalanceSender = senderAmount;
+                const newBalanceSender = updatedSenderAmount;
+                const oldBalanceReceiver = receiverAmount;
+                const newBalanceReceiver = updatedReceiverAmount;  
+
                 const senderDocRef = doc(
                   userCollectionRef,
                   senderSubcollectionId
@@ -144,6 +155,31 @@ const SendMoneyScreen = ({ navigation }) => {
                 await updateDoc(senderDocRef, {
                   Amount: updatedSenderAmount,
                 });
+
+                // Update user's piggy bank
+                const userQuery = query(
+                  userCollectionRef,
+                  where("phoneNumber", "==", senderPhoneNumber)
+                );
+                const userSnapshot = await getDocs(userQuery);
+                if (!userSnapshot.empty) {
+                  const userDoc = userSnapshot.docs[0];
+                  const userSubcollectionId = userDoc.id;
+                  const userPiggyBank = userDoc.data().PiggyBank;
+
+                  // Round to 2 decimal places
+                  const updatedPiggyBank = parseFloat(
+                    (userPiggyBank + piggyBankAmount).toFixed(2)
+                  );
+
+                  const userDocRef = doc(
+                    userCollectionRef,
+                    userSubcollectionId
+                  );
+                  await updateDoc(userDocRef, {
+                    PiggyBank: updatedPiggyBank,
+                  });
+                }
 
                 const receiverDocRef = doc(
                   userCollectionRef,
@@ -160,6 +196,10 @@ const SendMoneyScreen = ({ navigation }) => {
                   senderPhoneNumber,
                   date: new Date(),
                   description: description,
+                  old_balance_sender: oldBalanceSender,
+                  new_balance_sender: newBalanceSender,
+                  old_balance_receiver: oldBalanceReceiver,
+                  new_balance_receiver: newBalanceReceiver,
                 });
 
                 console.log("Transaction was successful");
@@ -251,8 +291,14 @@ const SendMoneyScreen = ({ navigation }) => {
         {receiverPhoneNumberError && (
           <Text style={styles.errorLabel}>Telemóvel tem de ter 9 digitos</Text>
         )}
-        {phoneNumberError && <Text style={styles.errorLabel}>Telemóvel não tem VCard</Text>}
-        {phoneSameError && <Text style={styles.errorLabel}>Não pode enviar dinheiro para si mesmo</Text>}
+        {phoneNumberError && (
+          <Text style={styles.errorLabel}>Telemóvel não tem VCard</Text>
+        )}
+        {phoneSameError && (
+          <Text style={styles.errorLabel}>
+            Não pode enviar dinheiro para si mesmo
+          </Text>
+        )}
 
         <TextInput
           style={styles.input}
@@ -262,8 +308,9 @@ const SendMoneyScreen = ({ navigation }) => {
           onChangeText={handleAmountChange}
           maxLength={9}
         />
-        {amountError && <Text style={styles.errorLabel}>Quantia não está válida</Text>}
-        
+        {amountError && (
+          <Text style={styles.errorLabel}>Quantia não está válida</Text>
+        )}
 
         <TextInput
           style={[styles.input, styles.descriptionInput]}
@@ -274,7 +321,6 @@ const SendMoneyScreen = ({ navigation }) => {
           value={description}
           onChangeText={(text) => setDescription(text)}
         />
-        
 
         <TextInput
           style={styles.input}
@@ -286,7 +332,9 @@ const SendMoneyScreen = ({ navigation }) => {
           onChangeText={(text) => setPin(text.replace(/[^0-9]/g, ""))}
         />
       </View>
-      {codeError && <Text style={styles.errorLabel}>Pin tem de ter 3 digitos</Text>}
+      {codeError && (
+        <Text style={styles.errorLabel}>Pin tem de ter 3 digitos</Text>
+      )}
       {pinWrongError && <Text style={styles.errorLabel}>Pin incorreto</Text>}
 
       <View style={styles.buttonsContainer}>
