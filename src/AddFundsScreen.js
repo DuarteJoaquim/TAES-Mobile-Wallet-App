@@ -158,6 +158,7 @@ const AddFundsScreen = ({ navigation }) => {
       <TextInput
         style={styles.amountInput}
         placeholder="Insira o valor"
+        placeholderTextColor="#FFFFFF"
         keyboardType="numeric"
         value={amount}
         onChangeText={handleAmountChange}
@@ -174,6 +175,7 @@ const AddFundsScreen = ({ navigation }) => {
       <TextInput
         style={styles.amountInput}
         placeholder="Pin de confirmação"
+        placeholderTextColor="#FFFFFF"
         secureTextEntry={true}
         keyboardType="numeric"
         maxLength={4}

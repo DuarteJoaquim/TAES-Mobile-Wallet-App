@@ -118,6 +118,7 @@ const AddContactScreen = ({ navigation }) => {
                 <TextInput
                     style={styles.input}
                     placeholder="Nº Telemovel"
+                    placeholderTextColor="#FFFFFF"
                     keyboardType="numeric"
                     value={newContactPhoneNumber}
                     onChangeText={handlePhoneNumberChange}
@@ -139,6 +140,7 @@ const AddContactScreen = ({ navigation }) => {
                 <TextInput
                     style={styles.input}
                     placeholder="Nome"
+                    placeholderTextColor="#FFFFFF"
                     maxLength={20}
                     value={name}
                     onChangeText={(text) => setName(text)}

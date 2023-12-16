@@ -126,6 +126,7 @@ const RegisterScreen = ({ navigation }) => {
       <TextInput
         style={styles.input}
         placeholder="Nº Telemovel"
+        placeholderTextColor="#FFFFFF"
         inputMode="numeric"
         value={phoneNumber}
         onChangeText={handlePhoneNumberChange}
@@ -138,6 +139,7 @@ const RegisterScreen = ({ navigation }) => {
         <TextInput
           style={styles.passwordInput}
           placeholder="Palavra-Passe"
+          placeholderTextColor="#FFFFFF"
           secureTextEntry={!showPassword}
           value={password}
           onChangeText={handlePasswordChange}
@@ -151,6 +153,7 @@ const RegisterScreen = ({ navigation }) => {
         <TextInput
           style={styles.passwordInput}
           placeholder="PIN"
+          placeholderTextColor="#FFFFFF"
           inputMode="numeric"
           secureTextEntry={!showPin}
           value={pin}

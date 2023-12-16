@@ -114,6 +114,7 @@ const LoginScreen = ({ navigation }) => {
                 <TextInput
                     style={styles.input}
                     placeholder="Nº Telemovel"
+                    placeholderTextColor="#FFFFFF"
                     inputMode="numeric"
                     value={phoneNumber}
                     onChangeText={handlePhoneNumberChange}
@@ -126,6 +127,7 @@ const LoginScreen = ({ navigation }) => {
                 <TextInput
                     style={styles.input}
                     placeholder="Palavra-Passe"
+                    placeholderTextColor="#FFFFFF"
                     secureTextEntry={!showPassword}
                     value={password}
                     onChangeText={handlePasswordChange}

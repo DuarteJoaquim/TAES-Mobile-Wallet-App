@@ -279,6 +279,7 @@ const SendMoneyScreen = ({ navigation }) => {
         <TextInput
           style={styles.input}
           placeholder="Nº Telemovel"
+          placeholderTextColor="#FFFFFF"
           keyboardType="numeric"
           value={receiverPhoneNumber}
           onChangeText={handleReceiverPhoneNumberChange}
@@ -299,6 +300,7 @@ const SendMoneyScreen = ({ navigation }) => {
         <TextInput
           style={styles.input}
           placeholder="Quantia"
+          placeholderTextColor="#FFFFFF"
           inputMode="numeric"
           value={amount}
           onChangeText={handleAmountChange}
@@ -312,6 +314,7 @@ const SendMoneyScreen = ({ navigation }) => {
         <TextInput
           style={[styles.input, styles.descriptionInput]}
           placeholder="Descrição"
+          placeholderTextColor="#FFFFFF"
           multiline
           numberOfLines={4}
           maxLength={50}
@@ -322,6 +325,7 @@ const SendMoneyScreen = ({ navigation }) => {
         <TextInput
           style={styles.input}
           placeholder="Pin de confirmação"
+          placeholderTextColor="#FFFFFF"
           secureTextEntry={true}
           keyboardType="numeric"
           maxLength={4}
