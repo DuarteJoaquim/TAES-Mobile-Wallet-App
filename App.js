@@ -21,7 +21,7 @@ const Stack = createStackNavigator();
 export default function App() {
   return (
     <NavigationContainer>
-      <Stack.Navigator initialRouteName="WelcomeScreen">
+      <Stack.Navigator initialRouteName="TransactionsScreen">
         <Stack.Screen
           name="WelcomeScreen"
           component={WelcomeScreen}

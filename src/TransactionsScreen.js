@@ -14,6 +14,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
 import { getDoc, doc } from "firebase/firestore";
 import { query, where } from "firebase/firestore";
+import { TextInput } from "react-native-gesture-handler";
+import DatePicker from "react-native-modern-datepicker";
 
 const TransactionsScreen = ({ navigation, route }) => {
   const [tableHead, setTableHead] = useState([
@@ -29,6 +31,15 @@ const TransactionsScreen = ({ navigation, route }) => {
   const [phoneNumber, setPhoneNumber] = useState(null);
   const [originalTransactions, setOriginalTransactions] = useState([]);
   const [displayedTransactions, setDisplayedTransactions] = useState([]);
+  const [sortDescendingType, setSortDescendingType] = useState(true);
+  const [transactionType, setTransactionType] = useState(null);
+  const [initialDate, setInitialDate] = useState("");
+  const [finalDate, setFinalDate] = useState("");
+  const [showDatePickers, setShowDatePickers] = useState(false);
+  const [showDatePickerInitial, setShowDatePickerInitial] = useState(false);
+  const [showDatePickerFinal, setShowDatePickerFinal] = useState(false);
+  const [initialDateLabel, setInitialDateLabel] = useState("Data Inicial");
+  const [finalDateLabel, setFinalDateLabel] = useState("Data Final");
 
   const updateTable = async () => {
     try {
@@ -133,23 +144,108 @@ const TransactionsScreen = ({ navigation, route }) => {
     setSortDescendingDate(true);
   };
 
-  const sortTransactionsByType = () => {
-    const sortedTransactions = [...displayedTransactions].filter(
-      (transaction) => {
-        // Toggle between credit and debit transactions
-        return sortDescendingType
-          ? transaction.amount < 0 // Show debit transactions
-          : transaction.amount >= 0; // Show credit transactions
-      }
-    );
+  const resetDateFilters = () => {
+    setInitialDate("");
+    setFinalDate("");
+    setInitialDateLabel("Data Inicial");
+    setFinalDateLabel("Data Final");
+  };
+
+  const sortTransactionsByTypeEverything = () => {
+    resetDateFilters();
+    let sortedTransactions = [...originalTransactions];
+
+    // Reverse the order if sortDescendingAmount is true
+    if (sortDescendingAmount) {
+      sortedTransactions.reverse();
+    }
 
     setDisplayedTransactions(sortedTransactions);
-    setSortDescendingType(!sortDescendingType);
-    setSortDescendingAmount(true);
+    setTransactionType("everything");
     setSortDescendingDate(true);
   };
 
+  const sortTransactionsByTypeDebit = () => {
+    resetDateFilters();
+    const sortedTransactions = [...originalTransactions].filter(
+      (transaction) => transaction.senderPhoneNumber === phoneNumber
+    );
 
+    // Reverse the order if sortDescendingAmount is true
+    if (sortDescendingAmount) {
+      sortedTransactions.reverse();
+    }
+
+    setDisplayedTransactions(sortedTransactions);
+    setTransactionType("debit");
+    setSortDescendingDate(true);
+  };
+
+  const sortTransactionsByTypeCredit = () => {
+    resetDateFilters();
+    const sortedTransactions = [...originalTransactions].filter(
+      (transaction) => transaction.receiverPhoneNumber === phoneNumber
+    );
+
+    // Reverse the order if sortDescendingAmount is true
+    if (sortDescendingAmount) {
+      sortedTransactions.reverse();
+    }
+
+    setDisplayedTransactions(sortedTransactions);
+    setTransactionType("credit");
+    setSortDescendingDate(true);
+  };
+
+  const sortTransactionsBySpecificDateInitial = () => {
+    setShowDatePickers(!showDatePickers);
+    setShowDatePickerInitial(!showDatePickerInitial);
+    setShowDatePickerFinal(false); // Close the final date picker when opening the initial date picker
+  };
+
+  const sortTransactionsBySpecificDateFinal = () => {
+    setShowDatePickers(!showDatePickers);
+    setShowDatePickerFinal(!showDatePickerFinal);
+    setShowDatePickerInitial(false); // Close the initial date picker when opening the final date picker
+  };
+
+  const handleDateChange = (text, type) => {
+    console.log("Data selecionada:", text);
+    console.log("Tipo de data:", type);
+
+    // Update the state based on the input type
+    if (type === "initial") {
+      setInitialDate(text);
+      setInitialDateLabel(text);
+    } else {
+      setFinalDate(text);
+      setFinalDateLabel(text);
+    }
+
+    // Filter the transactions by the date range selected by the user and update the displayedTransactions state
+    const filteredTransactions = originalTransactions.filter((transaction) => {
+      const transactionDate = Timestamp.fromMillis(
+        transaction.date.seconds * 1000
+      ).toDate();
+
+      const selectedDate = new Date(text);
+
+      if (type === "initial") {
+        return (
+          transactionDate >= selectedDate &&
+          transactionDate <= new Date(finalDate)
+        );
+      } else {
+        return (
+          transactionDate >= new Date(initialDate) &&
+          transactionDate <= selectedDate
+        );
+      }
+    });
+
+    // Use the filteredTransactions to update the displayedTransactions state
+    setDisplayedTransactions(filteredTransactions);
+  };
 
   const renderTableData = () => {
     const renderedData = displayedTransactions.map((transaction) => {
@@ -200,7 +296,7 @@ const TransactionsScreen = ({ navigation, route }) => {
   return (
     <View style={styles.container}>
       <Text style={styles.label}>Transações</Text>
-      <View style={styles.buttonTableContainer}>
+      <View style={styles.buttonTableContainerOrders}>
         <TouchableOpacity
           style={styles.buttonTable}
           onPress={sortTransactionsByAmount}
@@ -213,13 +309,98 @@ const TransactionsScreen = ({ navigation, route }) => {
         >
           <Text style={styles.buttonLabelTable}>Ordenar por data</Text>
         </TouchableOpacity>
+      </View>
+      <View style={styles.buttonTableContainer}>
         <TouchableOpacity
           style={styles.buttonTable}
-          onPress={sortTransactionsByType}
+          onPress={sortTransactionsByTypeEverything}
         >
-          <Text style={styles.buttonLabelTable}>Ordenar por tipo</Text>
+          <Text style={styles.buttonLabelTable}>Mostrar Tudo</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByTypeCredit}
+        >
+          <Text style={styles.buttonLabelTable}>Mostrar Créditos</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByTypeDebit}
+        >
+          <Text style={styles.buttonLabelTable}>Mostrar Débitos</Text>
         </TouchableOpacity>
       </View>
+      <View style={styles.buttonTableContainerFilterData}>
+        <Text style={styles.labelFilterDate}>Filtrar por data:</Text>
+      </View>
+      <View style={styles.buttonTableContainerFilterDataPickers}>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsBySpecificDateInitial}
+        >
+          <Text style={styles.buttonLabelTableData}>Escolher Data Inicial</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsBySpecificDateFinal}
+        >
+          <Text style={styles.buttonLabelTableData}>Escolher Data Final</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.buttonTableContainerFilterDataPickersReset}>
+      <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByTypeEverything}
+        >
+          <Text style={styles.buttonLabelTableData}>Reset Datas</Text>
+        </TouchableOpacity>
+      </View>
+      <View style={styles.buttonTableContainerFilterDataPickersLabels}>
+        <Text style={styles.buttonLabelTableDataText}>{initialDateLabel}</Text>
+        <Text style={styles.buttonLabelTableDataText}>{finalDateLabel}</Text>
+      </View>
+      {showDatePickers && (
+        <View style={styles.buttonTableContainerPickers}>
+          {showDatePickerInitial && (
+            <DatePicker
+              style={styles.datePicker}
+              placeholder="Data Inicial"
+              mode="date"
+              format="DD/MM/YYYY"
+              onDateChange={(date) => {
+                handleDateChange(date, "initial");
+                // Close the date picker when a date is chosen
+                setShowDatePickers(false);
+                setShowDatePickerInitial(false);
+              }}
+              onClose={() => {
+                // Close the date picker when the user manually closes it
+                setShowDatePickers(false);
+                setShowDatePickerInitial(false);
+              }}
+            />
+          )}
+          {showDatePickerFinal && (
+            <DatePicker
+              style={styles.datePicker}
+              placeholder="Data Final"
+              mode="date"
+              format="DD/MM/YYYY"
+              onDateChange={(date) => {
+                handleDateChange(date, "final");
+                // Close the date picker when a date is chosen
+                setShowDatePickers(false);
+                setShowDatePickerFinal(false);
+              }}
+              onClose={() => {
+                // Close the date picker when the user manually closes it
+                setShowDatePickers(false);
+                setShowDatePickerFinal(false);
+              }}
+            />
+          )}
+        </View>
+      )}
 
       <ScrollView horizontal={true} style={styles.tableScrollView}>
         <ScrollView style={styles.tableContainer}>
@@ -246,13 +427,14 @@ const TransactionsScreen = ({ navigation, route }) => {
           </ScrollView>
         </ScrollView>
       </ScrollView>
-
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate("DashboardScreen")}
-      >
-        <Text style={styles.buttonLabel}>Voltar</Text>
-      </TouchableOpacity>
+      <View style={styles.buttonBack}>
+        <TouchableOpacity
+          style={styles.button}
+          onPress={() => navigation.navigate("DashboardScreen")}
+        >
+          <Text style={styles.buttonLabel}>Voltar</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 };
@@ -265,7 +447,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#222",
     alignItems: "center",
   },
-  label: { fontSize: 20, fontWeight: "bold", color: "#fff", marginBottom: 10 },
+  label: { fontSize: 30, fontWeight: "bold", color: "#fff", marginBottom: 10 },
+  labelFilterDate: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#fff",
+    marginBottom: 10,
+  },
   header: { height: 50, backgroundColor: "#333" },
   headerText: { textAlign: "center", fontWeight: "bold", color: "#fff" },
   text: { textAlign: "center", fontWeight: "100", color: "#fff" },
@@ -273,9 +461,36 @@ const styles = StyleSheet.create({
   row: { height: 40, backgroundColor: "#444" },
   buttonTableContainer: {
     flexDirection: "row",
-    justifyContent: "space-between",
     marginTop: 20,
+    marginBottom: 10,
+    padding: 10,
+  },
+  buttonTableContainerPickers: {
+    height: 350,
+    width: 300,
+    marginBottom: 10,
+    padding: 10,
+    alignItems: "center", // Center the content horizontally
+    justifyContent: "center", // Center the content vertically
+  },
+
+  buttonTableContainerOrders: {
+    flexDirection: "row",
+    marginTop: 20,
+  },
+  buttonTableContainerFilterData: {
+    flexDirection: "row",
+  },
+  buttonTableContainerFilterDataPickers: {
+    flexDirection: "row",
+  },
+  buttonTableContainerFilterDataPickersLabels: {
+    flexDirection: "row",
     marginBottom: 30,
+  },
+  buttonTableContainerFilterDataPickersReset: {
+    flexDirection: "row",
+    marginBottom: 15,
   },
   buttonTable: {
     flex: 1,
@@ -292,14 +507,32 @@ const styles = StyleSheet.create({
   buttonLabelTable: {
     color: "#fff",
     textAlign: "center",
+    marginHorizontal: 10,
+  },
+  buttonLabelTableData: {
+    color: "#fff",
+    textAlign: "center",
+    width: 150,
+  },
+  buttonLabelTableDataText: {
+    color: "#fff",
+    textAlign: "center",
+    //add a white border
+    borderWidth: 1,
+    borderColor: "#fff",
+    // add a good padding
+    padding: 10,
+    // make the buttons separated
+    marginHorizontal: 10,
+    width: 150,
   },
   tableScrollView: {
-    maxHeight: 380,
+    maxHeight: 300,
     width: "100%", // Adjusted width to take the full width of the screen
   },
 
   tableContainer: {
-    maxHeight: 380,
+    maxHeight: 300,
     width: "100%", // Adjusted width to take the full width of the screen
   },
   button: {
@@ -309,12 +542,45 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     paddingHorizontal: 30,
     borderRadius: 8,
+    marginHorizontal: 40,
   },
   buttonLabel: {
     color: "#fff",
     fontSize: 18,
     fontWeight: "bold",
     textAlign: "center",
+    alignSelf: "center",
+  },
+  input: {
+    backgroundColor: "#444",
+    color: "#fff",
+    height: 40,
+    marginBottom: 10,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    width: 150,
+    marginHorizontal: 10,
+    textAlign: "center",
+  },
+  buttonBack: {
+    backgroundColor: "#636366",
+    alignSelf: "center",
+    marginTop: 100,
+    borderRadius: 8,
+    width: 200,
+  },
+  datePicker: {
+    backgroundColor: "#fff",
+    marginBottom: 10,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    marginHorizontal: 10,
+    textAlign: "center",
+    height: 300,
+    // Add your custom styles here
+    // For example:
+    // borderWidth: 1,
+    // borderColor: "#ccc",
   },
 });
 
