@@ -26,16 +26,16 @@ import transactionsIcon from "../assets/transactionIcon.png";
 import contactListIcon from "../assets/contactListIcon.png";
 import piggyIcon from "../assets/piggyIcon.png";
 import settingsIcon from "../assets/settingsIcon.png";
+import notificationsIcon from "../assets/notificationsIcon.png";
 
 const ExampleThree = ({ navigation, route }) => {
   const [tableHead, setTableHead] = useState([
     "Telemóvel",
     "Quantia",
     "Data",
-    "Saldo Antigo",
-    "Saldo Atual",
+    "Descrição",
   ]);
-  const [widthArr, setWidthArr] = useState([120, 80, 100, 100, 100]);
+  const [widthArr, setWidthArr] = useState([120, 80, 100, 180]);
   const [balanceValue, setBalanceValue] = useState(null);
   const [sortDescendingDate, setSortDescendingDate] = useState(true);
   const [sortDescendingAmount, setSortDescendingAmount] = useState(true);
@@ -47,8 +47,9 @@ const ExampleThree = ({ navigation, route }) => {
     try {
       const subcollectionId = await AsyncStorage.getItem("subcollectionId");
       const userPhoneNumber = await AsyncStorage.getItem("phoneNumber");
-
+      
       setPhoneNumber(userPhoneNumber);
+      console.log(setBalanceValue);
 
       const transactionsCollectionRef = collection(firestore, "Transactions");
       const receivedTransactionsQuery = query(
@@ -80,47 +81,46 @@ const ExampleThree = ({ navigation, route }) => {
         (a, b) => b.date.seconds - a.date.seconds
       );
 
-      // Set only the latest transaction to displayedTransactions
       setOriginalTransactions(sortedTransactions);
-      setDisplayedTransactions([sortedTransactions[0]]); // Set only the latest transaction
-      console.log("Latest Transaction loaded:", sortedTransactions[0]);
+      setDisplayedTransactions(sortedTransactions.slice());
+      console.log("Transactions loaded:", sortedTransactions);
     } catch (error) {
       console.error("Error getting document:", error);
     }
   };
 
   useFocusEffect(
-    React.useCallback(() => {
+    React.useCallback(async () => {
       const fetchData = async () => {
         try {
           const subcollectionId = await AsyncStorage.getItem("subcollectionId");
           const userPhoneNumber = await AsyncStorage.getItem("phoneNumber");
           const updatedBalance = route.params?.updatedBalance;
-
+  
           if (updatedBalance !== undefined) {
             setBalanceValue(parseFloat(updatedBalance) || 0);
           } else {
             // Consulta ao Firestore para obter o valor do saldo
-            const userDocRef = doc(firestore, "UserData", subcollectionId);
+            const userDocRef = doc(firestore, 'UserData', subcollectionId);
             const userDocSnapshot = await getDoc(userDocRef);
-
+  
             if (userDocSnapshot.exists()) {
               const userData = userDocSnapshot.data();
               const userBalance = userData?.Amount || 0;
-              console.log("Entrou no Firestore: " + userBalance);
+              console.log("Entrou no Firestore: " + userBalance)
               setBalanceValue(parseFloat(userBalance));
             } else {
               console.log("Documento do usuário não encontrado no Firestore.");
             }
           }
-
+  
           setPhoneNumber(userPhoneNumber);
           updateTable();
         } catch (error) {
           console.error("Error getting document:", error);
         }
       };
-
+  
       fetchData();
     }, [route.params?.updatedBalance])
   );
@@ -148,10 +148,6 @@ const ExampleThree = ({ navigation, route }) => {
 
   const renderTableData = () => {
     const renderedData = displayedTransactions.map((transaction) => {
-      if (!transaction) {
-        return []; // Return an empty array if transaction is undefined
-      }
-
       const isSender = transaction.senderPhoneNumber === phoneNumber;
       const loggedInPhoneNumber = phoneNumber;
 
@@ -167,15 +163,6 @@ const ExampleThree = ({ navigation, route }) => {
       const sign = isSender ? "-" : "+";
       const textColor = isSender ? "red" : "#00cc44";
 
-      // Corrected the variables for Saldo Antigo and Saldo Atual
-      const saldoAntigo = isSender
-        ? transaction.old_balance_sender
-        : transaction.old_balance_receiver;
-
-      const saldoAtual = isSender
-        ? transaction.new_balance_sender
-        : transaction.new_balance_receiver;
-
       return [
         displayPhoneNumber || "N/A",
         <Text style={{ color: textColor, textAlign: "center" }}>
@@ -184,12 +171,7 @@ const ExampleThree = ({ navigation, route }) => {
         Timestamp.fromMillis(transaction.date.seconds * 1000)
           .toDate()
           .toLocaleDateString(),
-        <Text style={{ color: "#fff", textAlign: "center" }}>
-          {`${saldoAntigo !== undefined ? saldoAntigo : "N/A"} €`}
-        </Text>,
-        <Text style={{ color: "#fff", textAlign: "center" }}>
-          {`${saldoAtual !== undefined ? saldoAtual : "N/A"} €`}
-        </Text>,
+        transaction.description || "N/A", // Adiciona a descrição ou "N/A" se não houver descrição
       ];
     });
 
@@ -199,7 +181,7 @@ const ExampleThree = ({ navigation, route }) => {
   return (
     <View style={styles.container}>
       <View style={styles.balanceContainer}>
-        <Text style={styles.balanceLabel}>Saldo:</Text>
+        <Text style={styles.balanceLabel}>Balance:</Text>
         <Text style={styles.balanceValue}>{`${balanceValue || 0} €`}</Text>
       </View>
 
@@ -212,8 +194,31 @@ const ExampleThree = ({ navigation, route }) => {
           style={[styles.icon, { width: 25, height: 25 }]}
         />
       </TouchableOpacity>
+      <TouchableOpacity
+        style={styles.notificationsButton}
+        onPress={() => navigation.navigate("NotificationScreen")}
+      >
+        <Image
+          source={notificationsIcon}
+          style={[styles.icon, { width: 30, height: 30 }]}
+        />
+      </TouchableOpacity>
 
-      <Text style={styles.label}>Ultima Transação</Text>
+      <Text style={styles.label}>Transactions</Text>
+      <View style={styles.buttonTableContainer}>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByAmount}
+        >
+          <Text style={styles.buttonLabelTable}>Ordenar por quantia</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.buttonTable}
+          onPress={sortTransactionsByDate}
+        >
+          <Text style={styles.buttonLabelTable}>Ordenar por data</Text>
+        </TouchableOpacity>
+      </View>
 
       <ScrollView horizontal={true} style={styles.tableScrollView}>
         <ScrollView style={styles.tableContainer}>
@@ -232,7 +237,10 @@ const ExampleThree = ({ navigation, route }) => {
                   key={index}
                   data={rowData}
                   widthArr={widthArr}
-                  style={[styles.row, index % 2 && { backgroundColor: "#333" }]}
+                  style={[
+                    styles.row,
+                    index % 2 && { backgroundColor: "#333" },
+                  ]}
                   textStyle={styles.text}
                 />
               ))}
@@ -241,23 +249,11 @@ const ExampleThree = ({ navigation, route }) => {
         </ScrollView>
       </ScrollView>
 
-      <TouchableOpacity
-        style={styles.buttonTransactions}
-        onPress={() => navigation.navigate("TransactionsScreen")}
-      >
-        <Text style={styles.buttonLabelTransactions}>
-          Ver o Histórico de Transações
-        </Text>
-      </TouchableOpacity>
-
       <View style={styles.buttonsContainer}>
         <TouchableOpacity
           style={styles.button}
-          onPress={() =>
-            navigation.navigate("PiggyBankScreen", {
-              updatedBalance: balanceValue,
-            })
-          }
+          onPress={() => navigation.navigate("PiggyBankScreen", { updatedBalance: balanceValue})}
+     
         >
           <Image source={piggyIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Piggy Bank</Text>
@@ -265,12 +261,7 @@ const ExampleThree = ({ navigation, route }) => {
 
         <TouchableOpacity
           style={styles.button}
-          onPress={async () => {
-            // Store balanceValue in AsyncStorage
-            await AsyncStorage.setItem("balance", balanceValue.toString());
-            // Navigate to SendMoneyScreen
-            navigation.navigate("SendMoneyScreen");
-          }}
+          onPress={() => navigation.navigate("SendMoneyScreen")}
         >
           <Image source={transactionsIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Enviar Dinheiro</Text>
@@ -278,7 +269,7 @@ const ExampleThree = ({ navigation, route }) => {
 
         <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.navigate("ContactListScreen")}
+          onPress={() => navigation.navigate("SettingsScreen")}
         >
           <Image source={contactListIcon} style={styles.icon} />
           <Text style={styles.buttonLabel}>Lista Contactos</Text>
@@ -296,7 +287,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#222",
     alignItems: "center",
   },
-  label: { fontSize: 20, fontWeight: "bold", color: "#fff", marginBottom: 20 },
+  label: { fontSize: 20, fontWeight: "bold", color: "#fff", marginBottom: 10 },
   header: { height: 50, backgroundColor: "#333" },
   headerText: { textAlign: "center", fontWeight: "bold", color: "#fff" },
   text: { textAlign: "center", fontWeight: "100", color: "#fff" },
@@ -317,19 +308,24 @@ const styles = StyleSheet.create({
     marginBottom: 50,
   },
   balanceLabel: {
-    fontSize: 25,
+    fontSize: 20,
     fontWeight: "bold",
     color: "#fff",
     marginRight: 5,
-    marginBottom: 40,
-    marginTop: 50,
   },
-  balanceValue: { fontSize: 25, color: "#fff", marginTop: 50 },
+  balanceValue: { fontSize: 20, color: "#fff" },
   settingsButton: {
     position: "absolute",
     top: 30,
     left: 30,
     alignItems: "center",
+  },
+  notificationsButton: {
+    position: 'absolute',
+    top: 30,
+    right: 30,
+    //backgroundColor: '#34c759', // Cor de fundo do botão
+    zIndex: 1, // Garante que o botão esteja acima do conteúdo
   },
   buttonTableContainer: {
     flexDirection: "row",
@@ -354,29 +350,14 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   ScrollViewStyle: {
-    maxHeight: 95,
+    maxHeight: 380,
     maxWidth: 300,
   },
   tableScrollView: {
-    maxHeight: 95,
+    maxHeight: 380,
     maxWidth: 300,
   },
-  buttonTransactions: {
-    backgroundColor: "#636366",
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    borderRadius: 8,
-    marginTop: 50,
-    marginBottom: 180,
-    alignSelf: "center",
-  },
-
-  buttonLabelTransactions: {
-    color: "#fff",
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
+ 
 });
 
 export default ExampleThree;
