@@ -38,6 +38,25 @@ const SendMoneyScreen = ({ navigation, route }) => {
   const [pinWrongError, setPinWrongError] = useState(false);
   const [phoneSameError, setPhoneSameError] = useState(false);
 
+
+  const addNotification = async (amount, receiverNumber, SendingNumber , description) => {
+    try {
+      const notificationData = {
+        title: "TRANSFERÊNCIA",
+        message: `Transferência recebida: ${amount}€\nde: ${SendingNumber}`,
+        description: description,
+        readed: false,
+        date: new Date(),
+        phoneNumberWhoReceived: receiverNumber,
+      };
+
+      const notificationsRef = collection(firestore, "notifications");
+      await addDoc(notificationsRef, notificationData);
+    } catch (error) {
+      console.error("Error adding notification:", error);
+    }
+  };
+
   const validatePhoneNumber = () => {
     return receiverPhoneNumber.length === 9;
   };
@@ -248,6 +267,8 @@ const SendMoneyScreen = ({ navigation, route }) => {
                 setDescription("");
                 setPin("");
                 setReceiverPhoneNumber("");
+
+                addNotification(amount, receiverPhoneNumber, senderPhoneNumber, description);
               } else {
                 console.log("Invalid senderAmount or receiverAmount");
               }

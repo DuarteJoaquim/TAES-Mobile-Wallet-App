@@ -15,6 +15,7 @@ import SettingsScreen from './src/SettingsScreen';
 import ContactListScreen from './src/ContactListScreen';
 import AddContactScreen from './src/AddContactScreen';
 import { LogBox } from 'react-native';
+import NotificationScreen from './src/NotificationScreen';
 
 
 const Stack = createStackNavigator();
@@ -90,6 +91,11 @@ export default function App() {
           name="AddContactScreen"
           component={AddContactScreen}
           options={{headerShown: false}} // Hide the header for RegisterScreen
+        />
+        <Stack.Screen
+          name="NotificationScreen"
+          component={NotificationScreen}
+          options={{ headerShown: false }} // Hide the header for SendMoneyScreen
         />
        
       </Stack.Navigator>
