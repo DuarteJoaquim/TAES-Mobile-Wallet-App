@@ -80,7 +80,7 @@ const RemoveFundsScreen = ({ navigation }) => {
 
           const amountFormatted = roundToTwoDecimals(amount);
 
-          const isValid = true;
+          let isValid = true;
 
           if (pin.length !== 4) {
             setCodeError(true);

@@ -99,7 +99,7 @@ const AddContactScreen = ({ navigation }) => {
                 });
 
                 console.log('Contact added successfully!');
-                navigation.navigate('DashboardScreen');
+                navigation.navigate('ContactListScreen');
             }
         } catch (error) {
             console.error('Error adding contact:', error);

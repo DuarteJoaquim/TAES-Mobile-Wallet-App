@@ -89,7 +89,7 @@ const AddFundsScreen = ({ navigation }) => {
           const currentPiggyBank = userData.PiggyBank || 0;
 
           const amountFormatted = roundToTwoDecimals(amount);
-          const isValid = true;
+          let isValid = true;
 
           if (pin.length !== 4) {
             setCodeError(true);
