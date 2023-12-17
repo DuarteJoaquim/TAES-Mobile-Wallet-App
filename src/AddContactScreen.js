@@ -19,7 +19,7 @@ const AddContactScreen = ({ navigation }) => {
 
     const handleCancel = () => {
         // Navigate to DashboardScreen
-        navigation.navigate('DashboardScreen');
+        navigation.navigate('ContactListScreen');
     };
 
     const handlePhoneNumberChange = (text) => {
