@@ -14,6 +14,7 @@ import TransactionsScreen from './src/TransactionsScreen';
 import SettingsScreen from './src/SettingsScreen';
 import ContactListScreen from './src/ContactListScreen';
 import AddContactScreen from './src/AddContactScreen';
+import { LogBox } from 'react-native';
 
 
 const Stack = createStackNavigator();
@@ -22,6 +23,7 @@ const Stack = createStackNavigator();
 
 export default function App() {
   return (
+    LogBox.ignoreAllLogs(),
     <NavigationContainer>
       <Stack.Navigator initialRouteName="WelcomeScreen">
         <Stack.Screen
