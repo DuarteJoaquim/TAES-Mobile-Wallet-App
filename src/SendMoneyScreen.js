@@ -23,8 +23,10 @@ import firestore from "./firebase_setup/firebase";
 import sendMoneyIcon from "../assets/transactionIcon.png";
 import cancelIcon from "../assets/cancelIcon.png";
 
-const SendMoneyScreen = ({ navigation }) => {
-  const [receiverPhoneNumber, setReceiverPhoneNumber] = useState("");
+const SendMoneyScreen = ({ navigation, route }) => {
+  const [receiverPhoneNumber, setReceiverPhoneNumber] = useState(
+      route.params?.receiverPhoneNumber || ""
+  );
   const [amount, setAmount] = useState("");
   const [description, setDescription] = useState("");
   const [pin, setPin] = useState("");

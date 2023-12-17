@@ -24,8 +24,8 @@ import addContactIcon from "../assets/addContactIcon.png";
 import returnIcon from "../assets/returnIcon.png";
 
 const ContactsListScreen = ({ navigation }) => {
-    const [tableHead, setTableHead] = useState(["Nome", "Telemóvel"]);
-    const [widthArr, setWidthArr] = useState([120, 160]);
+    const [tableHead, setTableHead] = useState(["Nome", "Telemóvel", ""]);
+    const [widthArr, setWidthArr] = useState([120, 160, 100]);
     const [sortType, setSortType] = useState("vCard");
     const [userPhoneNumber, setUserPhoneNumber] = useState("");
     const [firebaseContacts, setFirebaseContacts] = useState([]);
@@ -46,7 +46,6 @@ const ContactsListScreen = ({ navigation }) => {
             const contactsSnapshot = await getDocs(contactsQuery);
             const firestoreContacts = contactsSnapshot.docs.map((doc) => {
                 const data = doc.data();
-                // Ensure the data structure includes phone numbers
                 const phoneNumbers = data.phoneNumbers || [];
                 return {
                     ...data,
@@ -61,6 +60,14 @@ const ContactsListScreen = ({ navigation }) => {
         }
     };
 
+    const chunkArray = (array, chunkSize) => {
+        const chunks = [];
+        for (let i = 0; i < array.length; i += chunkSize) {
+            chunks.push(array.slice(i, i + chunkSize));
+        }
+        return chunks;
+    };
+
     const fetchPhoneContacts = async () => {
         try {
             const { status } = await Contacts.requestPermissionsAsync();
@@ -69,8 +76,50 @@ const ContactsListScreen = ({ navigation }) => {
                     fields: [Contacts.Fields.PhoneNumbers],
                 });
                 if (data.length > 0) {
-                    setPhoneContacts(data);
-                    setDisplayedContacts(data);
+                    // Extract unique phone numbers from UserData in Firebase
+                    const userDataCollectionRef = collection(firestore, "UserData");
+
+                    // Split phone numbers into chunks of 30 or fewer
+                    const phoneNumbersChunks = chunkArray(
+                        data.map((contact) =>
+                            contact.phoneNumbers && contact.phoneNumbers.length
+                                ? contact.phoneNumbers[0].number
+                                : ""
+                        ),
+                        30
+                    );
+
+                    const userDataPhoneNumbers = [];
+
+                    // Perform multiple queries for each chunk of phone numbers
+                    for (const chunk of phoneNumbersChunks) {
+                        const userDataQuery = query(
+                            userDataCollectionRef,
+                            where("phoneNumber", "in", chunk)
+                        );
+
+                        const userDataSnapshot = await getDocs(userDataQuery);
+                        const chunkUserDataPhoneNumbers = userDataSnapshot.docs.map(
+                            (doc) => doc.data().phoneNumber
+                        );
+                        userDataPhoneNumbers.push(...chunkUserDataPhoneNumbers);
+                    }
+
+                    // Filter phone contacts to include only those with numbers present in UserData
+                    const phoneContactsWithFirebaseNumbers = data.filter(
+                        (phoneContact) => {
+                            const phoneNumber =
+                                phoneContact.phoneNumbers &&
+                                phoneContact.phoneNumbers.length
+                                    ? phoneContact.phoneNumbers[0].number
+                                    : "";
+                            // Check if the phone number is in UserData
+                            return userDataPhoneNumbers.includes(phoneNumber);
+                        }
+                    );
+
+                    // Set phone contacts
+                    setPhoneContacts(phoneContactsWithFirebaseNumbers);
                 }
             }
         } catch (error) {
@@ -96,20 +145,29 @@ const ContactsListScreen = ({ navigation }) => {
     };
 
     const renderTableData = () => {
-        const renderedData = sortContacts().map((contact) => {
+        const renderedData = sortContacts().map((contact, index) => {
+            const sendMoneyButton = (
+                <TouchableOpacity
+                    key={index}
+                    style={styles.sendMoneyButton}
+                    onPress={() => handleSendMoney(contact)}
+                >
+                    <Text style={styles.sendMoneyButtonText}>Send Money</Text>
+                </TouchableOpacity>
+            );
             if (sortType === "vCard") {
-                // Render Firebase contacts with name and phone number
                 return [
                     contact.name || "",
                     contact.phoneNumber || "",
+                    sendMoneyButton,
                 ];
             } else {
-                // Render phone contacts with name and number
                 return [
                     contact.name || "",
                     contact.phoneNumbers && contact.phoneNumbers.length
                         ? contact.phoneNumbers[0].number
                         : "",
+                    sendMoneyButton,
                 ];
             }
         });
@@ -117,23 +175,26 @@ const ContactsListScreen = ({ navigation }) => {
         return renderedData;
     };
 
+    const handleSendMoney = (contact) => {
+        const phoneNumber =
+            sortType === "vCard"
+                ? contact.phoneNumber // For vCard contacts
+                : contact.phoneNumbers && contact.phoneNumbers.length
+                    ? contact.phoneNumbers[0].number // For phone contacts
+                    : "";
+
+        navigation.navigate("SendMoneyScreen", { receiverPhoneNumber: phoneNumber });
+    };
+
     return (
         <View style={styles.container}>
-            <TouchableOpacity
-                style={styles.settingsButton}
-                onPress={() => navigation.navigate("SettingsScreen")}
-            >
-                <Image source={settingsIcon} style={[styles.icon, { width: 25, height: 25 }]} />
-            </TouchableOpacity>
-
             <Text style={styles.label}>Lista de Contactos</Text>
 
             <View style={styles.buttonTableContainer}>
                 <TouchableOpacity style={styles.buttonTable} onPress={handleSortContacts}>
-                    <Text style={styles.buttonLabelTable}>Contactos vCard</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.buttonTable} onPress={handleSortContacts}>
-                    <Text style={styles.buttonLabelTable}>Contactos telefónicos</Text>
+                    <Text style={styles.buttonLabelTable}>
+                        {sortType === "vCard" ? "Contactos vCard" : "Contactos telefónicos"}
+                    </Text>
                 </TouchableOpacity>
             </View>
 
@@ -177,7 +238,6 @@ const ContactsListScreen = ({ navigation }) => {
         </View>
     );
 };
-
 
 const styles = StyleSheet.create({
     container: {
