@@ -16,6 +16,8 @@ import { getDoc, doc } from "firebase/firestore";
 import { query, where } from "firebase/firestore";
 import { TextInput } from "react-native-gesture-handler";
 import DatePicker from "react-native-modern-datepicker";
+import { parse, isValid  } from 'date-fns';
+import moment from 'moment';
 
 const TransactionsScreen = ({ navigation, route }) => {
   const [tableHead, setTableHead] = useState([
@@ -210,9 +212,9 @@ const TransactionsScreen = ({ navigation, route }) => {
   };
 
   const handleDateChange = (text, type) => {
-    console.log("Data selecionada:", text);
+    console.log("Data selecionada (input):", text);
     console.log("Tipo de data:", type);
-
+  
     // Update the state based on the input type
     if (type === "initial") {
       setInitialDate(text);
@@ -221,28 +223,31 @@ const TransactionsScreen = ({ navigation, route }) => {
       setFinalDate(text);
       setFinalDateLabel(text);
     }
-
+  
+    // Explicitly parse the selected date using moment.js
+    const selectedDate = moment(text, 'YYYY-MM-DD');
+  
+    // Log the parsed date and its validity
+    console.log("Data validada:", selectedDate.isValid());
+    console.log("Data é válida:", selectedDate.format());
+  
     // Filter the transactions by the date range selected by the user and update the displayedTransactions state
     const filteredTransactions = originalTransactions.filter((transaction) => {
-      const transactionDate = Timestamp.fromMillis(
-        transaction.date.seconds * 1000
-      ).toDate();
-
-      const selectedDate = new Date(text);
-
+      const transactionDate = moment(transaction.date.seconds * 1000);
+  
       if (type === "initial") {
         return (
-          transactionDate >= selectedDate &&
-          transactionDate <= new Date(finalDate)
+          transactionDate.isSameOrAfter(selectedDate) &&
+          transactionDate.isSameOrBefore(moment(finalDate, 'YYYY-MM-DD'))
         );
       } else {
         return (
-          transactionDate >= new Date(initialDate) &&
-          transactionDate <= selectedDate
+          transactionDate.isSameOrAfter(moment(initialDate, 'YYYY-MM-DD')) &&
+          transactionDate.isSameOrBefore(selectedDate)
         );
       }
     });
-
+  
     // Use the filteredTransactions to update the displayedTransactions state
     setDisplayedTransactions(filteredTransactions);
   };
